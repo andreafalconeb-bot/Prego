@@ -45,6 +45,9 @@ class Camera(Base):
     location: Mapped[str | None] = mapped_column(String(255), nullable=True)
     stream_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Secret used to authenticate inbound pushes from an ANPR camera's own
+    # webhook (e.g. a TGW IPC's SendAlarmData call) instead of a user session.
+    webhook_token: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     detection_events: Mapped[list["DetectionEvent"]] = relationship(back_populates="camera")

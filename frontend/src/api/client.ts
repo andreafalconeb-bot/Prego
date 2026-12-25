@@ -98,6 +98,10 @@ export function deleteCamera(id: number): Promise<void> {
   return request(`/api/cameras/${id}`, { method: "DELETE" });
 }
 
+export function regenerateCameraWebhookToken(id: number): Promise<Camera> {
+  return request(`/api/cameras/${id}/webhook-token`, { method: "POST" });
+}
+
 // ---------- Visits ----------
 export interface VisitFilters {
   plate?: string;

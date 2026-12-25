@@ -1,10 +1,21 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { createCamera, deleteCamera, fetchCameras, updateCamera } from "../api/client";
+import {
+  API_BASE_URL,
+  createCamera,
+  deleteCamera,
+  fetchCameras,
+  regenerateCameraWebhookToken,
+  updateCamera,
+} from "../api/client";
 import type { Camera, CameraRole } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 
 const emptyForm = { name: "", role: "ENTRY" as CameraRole, location: "", stream_url: "" };
+
+function webhookUrl(camera: Camera): string {
+  return `${API_BASE_URL}/api/tgw/alarm/${camera.id}/${camera.webhook_token}`;
+}
 
 export function Cameras() {
   const { user } = useAuth();
@@ -12,6 +23,7 @@ export function Cameras() {
   const [cameras, setCameras] = useState<Camera[]>([]);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [copiedId, setCopiedId] = useState<number | null>(null);
 
   function load() {
     fetchCameras().then(setCameras);
@@ -42,6 +54,18 @@ export function Cameras() {
     load();
   }
 
+  async function copyWebhookUrl(camera: Camera) {
+    await navigator.clipboard.writeText(webhookUrl(camera));
+    setCopiedId(camera.id);
+    setTimeout(() => setCopiedId((id) => (id === camera.id ? null : id)), 2000);
+  }
+
+  async function regenerateToken(camera: Camera) {
+    if (!confirm(`¿Regenerar el token de webhook de "${camera.name}"? La URL anterior dejará de funcionar.`)) return;
+    await regenerateCameraWebhookToken(camera.id);
+    load();
+  }
+
   return (
     <div>
       <div className="page-header">
@@ -50,7 +74,8 @@ export function Cameras() {
           <p>
             Configura las cámaras de entrada y salida. El campo "URL de transmisión" queda listo para
             cuando se conecte una cámara IP/RTSP real; por ahora las lecturas se generan desde el
-            simulador.
+            simulador. La columna "Webhook ANPR" te da la URL que hay que configurar en una cámara TGW
+            (u otra compatible) para que te mande sus lecturas de placa directo.
           </p>
         </div>
       </div>
@@ -98,6 +123,7 @@ export function Cameras() {
               <th>Rol</th>
               <th>Ubicación</th>
               <th>URL de transmisión</th>
+              <th>Webhook ANPR (TGW)</th>
               <th>Estado</th>
               {isAdmin && <th></th>}
             </tr>
@@ -109,6 +135,22 @@ export function Cameras() {
                 <td>{c.role === "ENTRY" ? "Entrada" : c.role === "EXIT" ? "Salida" : "General"}</td>
                 <td>{c.location || "—"}</td>
                 <td>{c.stream_url || "—"}</td>
+                <td>
+                  {c.webhook_token ? (
+                    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                      <button className="btn secondary" onClick={() => copyWebhookUrl(c)}>
+                        {copiedId === c.id ? "¡Copiada!" : "Copiar URL"}
+                      </button>
+                      {isAdmin && (
+                        <button className="btn secondary" onClick={() => regenerateToken(c)}>
+                          Regenerar
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    "—"
+                  )}
+                </td>
                 <td>
                   <span className={`badge ${c.active ? "open" : "exited"}`}>{c.active ? "Activa" : "Inactiva"}</span>
                 </td>

@@ -191,6 +191,34 @@ la cámara misma.
 Mientras tanto, la pantalla **Simulador de cámara** de la consola cumple ese
 rol para pruebas y demostraciones.
 
+### Cámara ANPR con reconocimiento propio (ej. TGW), vía webhook
+
+Algunas cámaras ANPR (p. ej. las de Shenzhen TigerWong / TGW) hacen el
+reconocimiento de placa en la cámara misma y empujan el resultado por HTTP a
+un servidor que uno controla, en vez de requerir que nosotros procesemos el
+video. Para esas cámaras no hace falta OpenALPR ni `camera_worker.py`: basta
+con configurar la cámara para que llame a Prego directamente.
+
+1. En la consola, ve a **Cámaras** y crea (o usa) la cámara de entrada/salida
+   correspondiente. Cada cámara tiene su propia URL de webhook con un token
+   secreto — copiala con el botón "Copiar URL" de esa fila.
+2. Configura la cámara (vía su API `SetSubscribe`, con `subscribeFlag`
+   `BASE_SUBSCRIBE` y `smartType` `VEHICLE`) para que su `serverAddress`
+   apunte a esa URL copiada
+   (`http://<host-de-prego>/api/tgw/alarm/<id-de-la-cámara>/<token>`).
+3. A partir de ahí, cada vez que la cámara lee una placa hace un `POST` con
+   el XML del evento `SendAlarmData` a esa URL; Prego lo interpreta
+   (`backend/app/services/tgw_integration.py`) y aplica exactamente la misma
+   regla de entrada/salida/reingreso, foto con sello de fecha/hora, y ticket
+   que cualquier otra detección.
+4. Si el token se filtra o querés invalidar la URL anterior, usá el botón
+   "Regenerar" en esa misma fila — la URL vieja deja de funcionar al
+   instante.
+
+Esto es independiente del software propio de la cámara (su panel de
+administración, licencia, etc.): solo usamos su webhook documentado, así que
+no depende de ese software para seguir funcionando.
+
 ### Lector (RFID/tarjetas), para más adelante
 
 El modelo de datos no asume que la única fuente de "quién entra" sea la

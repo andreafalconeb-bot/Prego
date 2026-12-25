@@ -51,6 +51,7 @@ class CameraUpdate(BaseModel):
 class CameraOut(CameraBase):
     model_config = ConfigDict(from_attributes=True)
     id: int
+    webhook_token: str | None
     created_at: datetime
 
 

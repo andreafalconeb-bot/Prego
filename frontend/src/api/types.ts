@@ -24,6 +24,7 @@ export interface Camera {
   location: string | null;
   stream_url: string | null;
   active: boolean;
+  webhook_token: string | null;
   created_at: string;
 }
 
