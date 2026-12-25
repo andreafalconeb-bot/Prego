@@ -124,6 +124,14 @@ export function fetchVisitDetail(id: number): Promise<VisitDetail> {
   return request(`/api/visits/${id}`);
 }
 
+export function payAtEntry(visitId: number, payload: { amount: number; notes?: string }): Promise<Visit> {
+  return request(`/api/visits/${visitId}/pay-at-entry`, {
+    method: "POST",
+    headers: jsonHeaders(),
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function fetchEventPhotoUrl(eventId: number): Promise<string> {
   const token = getToken();
   const headers = new Headers();

@@ -94,6 +94,8 @@ class VisitOut(BaseModel):
     reentry_count: int
     anomaly: bool
     anomaly_note: str | None
+    paid_at_entry: bool
+    exit_authorized_until: datetime | None
 
 
 class VisitDetailOut(VisitOut):
@@ -110,6 +112,7 @@ class SettingsOut(BaseModel):
     printer_enabled: bool
     printer_connection_type: str
     printer_target: str | None
+    pay_on_entry_enabled: bool
 
 
 class SettingsUpdate(BaseModel):
@@ -120,6 +123,13 @@ class SettingsUpdate(BaseModel):
     printer_enabled: bool | None = None
     printer_connection_type: str | None = None
     printer_target: str | None = None
+    pay_on_entry_enabled: bool | None = None
+
+
+# ---------- Pago al llegar ----------
+class PayAtEntryRequest(BaseModel):
+    amount: float = Field(..., gt=0)
+    notes: str | None = None
 
 
 # ---------- Ticket charges (audit) ----------

@@ -101,6 +101,28 @@ export function SettingsPage() {
         </div>
 
         <div className="card">
+          <div className="section-title">Pago al llegar</div>
+          <p className="muted" style={{ marginBottom: 12, maxWidth: 640 }}>
+            Si se habilita, el operador puede cobrar una tarifa plana del día apenas el vehículo
+            entra (en vez de al salir). Esa visita queda autorizada para una única salida automática
+            durante el resto del día de calendario; si el vehículo vuelve a entrar, siempre se trata
+            como una entrada y un cobro nuevos.
+          </p>
+          <div className="field">
+            <label>
+              <input
+                type="checkbox"
+                checked={settings.pay_on_entry_enabled}
+                onChange={(e) => setSettings({ ...settings, pay_on_entry_enabled: e.target.checked })}
+                disabled={!isAdmin}
+                style={{ marginRight: 6 }}
+              />
+              Permitir cobrar al llegar
+            </label>
+          </div>
+        </div>
+
+        <div className="card">
           <div className="section-title">Impresora de tickets</div>
           <p className="muted" style={{ marginBottom: 12, maxWidth: 640 }}>
             Mientras no haya una impresora térmica conectada, deja esta opción desactivada: el sistema

@@ -54,6 +54,29 @@ Cada lectura, sin importar el resultado, se guarda en `detection_events` con
 su foto (fecha/hora/placa/cámara impresas sobre la imagen) para trazabilidad
 completa.
 
+### Pago al llegar (tarifa plana del día)
+
+Si se habilita en Configuración → Pago al llegar, el operador puede cobrar
+la tarifa del día apenas el vehículo entra (botón "Marcar pagado al llegar"
+en el detalle de la visita), en vez de esperar a la salida. Eso:
+
+- Autoriza **una** salida automática, válida hasta el fin del día de
+  calendario (según la zona horaria configurada) — pensado para que, una vez
+  tengamos la API de la Vehicle Database de la cámara, esa placa se agregue
+  ahí como `Temporary vehicle` con esa misma validez.
+- Es de un solo uso: si el vehículo vuelve a entrar el mismo día, **siempre**
+  se trata como una entrada y un ticket nuevos (no aplica la regla de
+  reingreso de arriba, aunque vuelva dentro de los minutos de gracia) — así
+  no se puede reusar la misma autorización para entrar y salir repetidas
+  veces sin pagar de nuevo.
+
+### Override manual (emergencia)
+
+En el Simulador hay una sección "Override manual" para cuando la cámara no
+lee la placa o el sistema no responde (ej. botón/llave física del operador
+en la barrera). Exige motivo y foto, y siempre queda marcado como anomalía
+atado al usuario logueado — nunca pasa como una lectura automática normal.
+
 ## Arquitectura
 
 ```

@@ -1,4 +1,5 @@
-from datetime import datetime
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy.orm import Session
 
@@ -10,6 +11,21 @@ from .settings_service import get_settings
 
 def normalize_plate(plate: str) -> str:
     return plate.strip().upper().replace(" ", "").replace("-", "")
+
+
+def end_of_local_day(reference: datetime, tz_name: str) -> datetime:
+    """Naive UTC timestamp for 23:59:59.999999 of `reference`'s calendar day
+    in the parking lot's configured timezone. `reference` is itself assumed
+    to be a naive UTC datetime, consistent with the rest of this app (which
+    never stores timezone-aware datetimes).
+    """
+    try:
+        tz = ZoneInfo(tz_name)
+    except ZoneInfoNotFoundError:
+        tz = timezone.utc
+    local = reference.replace(tzinfo=timezone.utc).astimezone(tz)
+    local_end = local.replace(hour=23, minute=59, second=59, microsecond=999999)
+    return local_end.astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def _latest_visit_for_plate(db: Session, plate: str) -> models.Visit | None:
@@ -35,7 +51,15 @@ def _handle_entry(
         )
         return last_visit, models.DetectionOutcome.DUPLICATE_ENTRY_ANOMALY
 
-    if last_visit is not None and last_visit.status == models.VisitStatus.EXITED:
+    if (
+        last_visit is not None
+        and last_visit.status == models.VisitStatus.EXITED
+        and not last_visit.paid_at_entry
+    ):
+        # A visit that paid its flat day rate at entry never gets the
+        # same-stay grace window: its one authorized exit is consumed the
+        # moment it leaves, so any later entry — even seconds later — is a
+        # brand new visit requiring its own payment.
         gap_minutes = (detected_at - last_visit.exit_time).total_seconds() / 60.0
         if gap_minutes < setting.reentry_threshold_minutes:
             # Same stay: the car left and came back to maneuver/reposition within

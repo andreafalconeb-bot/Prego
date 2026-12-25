@@ -57,6 +57,8 @@ export interface Visit {
   reentry_count: number;
   anomaly: boolean;
   anomaly_note: string | null;
+  paid_at_entry: boolean;
+  exit_authorized_until: string | null;
 }
 
 export interface VisitDetail extends Visit {
@@ -71,6 +73,7 @@ export interface Settings {
   printer_enabled: boolean;
   printer_connection_type: string;
   printer_target: string | null;
+  pay_on_entry_enabled: boolean;
 }
 
 export interface TicketCharge {

@@ -7,6 +7,7 @@ from .. import models, schemas
 from ..database import get_db
 from ..deps import get_current_user
 from ..services import visit_service
+from ..services.settings_service import get_settings
 
 router = APIRouter(prefix="/api/visits", tags=["visits"])
 
@@ -58,4 +59,48 @@ def get_visit(
     )
     if visit is None:
         raise HTTPException(status_code=404, detail="Visita no encontrada")
+    return visit
+
+
+@router.post("/{visit_id}/pay-at-entry", response_model=schemas.VisitOut)
+def pay_at_entry(
+    visit_id: int,
+    payload: schemas.PayAtEntryRequest,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    """Records a flat day-rate payment collected at entry. Grants this visit
+    one automatic exit, valid through the rest of the calendar day — a
+    later entry (even the same day) always starts a fresh visit/ticket, see
+    visit_service._handle_entry.
+    """
+    setting = get_settings(db)
+    if not setting.pay_on_entry_enabled:
+        raise HTTPException(status_code=400, detail="El pago al llegar no está habilitado en Configuración")
+
+    visit = db.get(models.Visit, visit_id)
+    if visit is None:
+        raise HTTPException(status_code=404, detail="Visita no encontrada")
+    if visit.status != models.VisitStatus.OPEN:
+        raise HTTPException(status_code=400, detail="Solo se puede cobrar al llegar una visita que sigue dentro")
+    if visit.paid_at_entry:
+        raise HTTPException(status_code=400, detail="Esta visita ya fue marcada como pagada al llegar")
+
+    now = datetime.utcnow()
+    charge = models.TicketCharge(
+        ticket_number=visit.ticket_number,
+        plate=visit.plate,
+        amount=payload.amount,
+        charged_at=now,
+        charged_by=user.username,
+        notes=payload.notes or "Pago al llegar (tarifa del día)",
+        matched_visit_id=visit.id,
+    )
+    db.add(charge)
+
+    visit.paid_at_entry = True
+    visit.exit_authorized_until = visit_service.end_of_local_day(now, setting.timezone)
+
+    db.commit()
+    db.refresh(visit)
     return visit

@@ -1,31 +1,55 @@
 import { useEffect, useState } from "react";
-import { fetchEventPhotoUrl, fetchVisitDetail } from "../api/client";
-import type { VisitDetail } from "../api/types";
+import type { FormEvent } from "react";
+import { ApiError, fetchEventPhotoUrl, fetchSettings, fetchVisitDetail, payAtEntry } from "../api/client";
+import type { Settings, VisitDetail } from "../api/types";
 import { formatDateTime, formatDuration } from "../utils/format";
 import { AnomalyBadge, OutcomeBadge, Plate, StatusBadge } from "./Badges";
 
 export function VisitDetailModal({ visitId, onClose }: { visitId: number; onClose: () => void }) {
   const [visit, setVisit] = useState<VisitDetail | null>(null);
   const [photos, setPhotos] = useState<Record<number, string>>({});
+  const [settings, setSettings] = useState<Settings | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
+  const [payAmount, setPayAmount] = useState("");
+  const [payNotes, setPayNotes] = useState("");
+  const [paySubmitting, setPaySubmitting] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
+
+  function load() {
     fetchVisitDetail(visitId).then((v) => {
-      if (cancelled) return;
       setVisit(v);
       v.detection_events.forEach((event) => {
         if (!event.photo_path) return;
         fetchEventPhotoUrl(event.id)
           .then((url) => {
-            if (!cancelled) setPhotos((prev) => ({ ...prev, [event.id]: url }));
+            setPhotos((prev) => ({ ...prev, [event.id]: url }));
           })
           .catch(() => {});
       });
     });
-    return () => {
-      cancelled = true;
-    };
+  }
+
+  useEffect(() => {
+    load();
+    fetchSettings().then(setSettings);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visitId]);
+
+  async function submitPayAtEntry(e: FormEvent) {
+    e.preventDefault();
+    setPayError(null);
+    setPaySubmitting(true);
+    try {
+      await payAtEntry(visitId, { amount: Number(payAmount), notes: payNotes || undefined });
+      setPayAmount("");
+      setPayNotes("");
+      load();
+    } catch (err) {
+      setPayError(err instanceof ApiError ? err.message : "No se pudo registrar el pago");
+    } finally {
+      setPaySubmitting(false);
+    }
+  }
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -69,6 +93,40 @@ export function VisitDetailModal({ visitId, onClose }: { visitId: number; onClos
                 </>
               )}
             </dl>
+
+            {visit.status === "OPEN" && visit.paid_at_entry && (
+              <p className="hint-text" style={{ marginBottom: 20 }}>
+                Pagado al llegar. Autorizado para una salida automática hasta las{" "}
+                {formatDateTime(visit.exit_authorized_until)}.
+              </p>
+            )}
+
+            {visit.status === "OPEN" && !visit.paid_at_entry && settings?.pay_on_entry_enabled && (
+              <form
+                onSubmit={submitPayAtEntry}
+                style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 20 }}
+              >
+                <div className="field" style={{ maxWidth: 140 }}>
+                  <label>Monto (pago al llegar)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={payAmount}
+                    onChange={(e) => setPayAmount(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="field" style={{ flex: 1, minWidth: 160 }}>
+                  <label>Notas (opcional)</label>
+                  <input value={payNotes} onChange={(e) => setPayNotes(e.target.value)} />
+                </div>
+                <button className="btn" type="submit" disabled={paySubmitting || !payAmount}>
+                  {paySubmitting ? "Registrando..." : "Marcar pagado al llegar"}
+                </button>
+                {payError && <div className="error-text" style={{ width: "100%" }}>{payError}</div>}
+              </form>
+            )}
 
             <div className="section-title">Historial de detecciones</div>
             <div className="timeline">

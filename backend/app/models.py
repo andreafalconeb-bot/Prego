@@ -75,6 +75,13 @@ class Visit(Base):
     anomaly: Mapped[bool] = mapped_column(Boolean, default=False)
     anomaly_note: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
+    # "Pago al llegar": the visitor paid a flat day rate at entry instead of
+    # at exit. Grants one automatic exit, valid through the rest of the
+    # calendar day (see exit_authorized_until) — consumed the moment this
+    # Visit closes, since any later entry always starts a brand new Visit.
+    paid_at_entry: Mapped[bool] = mapped_column(Boolean, default=False)
+    exit_authorized_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -145,6 +152,11 @@ class Setting(Base):
     printer_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     printer_connection_type: Mapped[str] = mapped_column(String(20), default="dummy")  # dummy | network | usb
     printer_target: Mapped[str | None] = mapped_column(String(120), nullable=True)  # ip:port or usb path
+
+    # Whether staff may collect a flat day-rate payment at entry (instead of
+    # at exit), which then authorizes one automatic exit for the rest of the
+    # calendar day. See Visit.paid_at_entry / exit_authorized_until.
+    pay_on_entry_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
 
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
