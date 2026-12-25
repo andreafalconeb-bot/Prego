@@ -46,6 +46,42 @@ async def detect_plate(
     return event
 
 
+@router.post("/manual-override", response_model=schemas.DetectionEventOut, status_code=201)
+async def manual_override(
+    camera_id: int = Form(...),
+    plate: str = Form(...),
+    reason: str = Form(...),
+    photo: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    """Lets an operator manually register an entry/exit that bypassed the
+    normal ALPR flow (camera failure, network down, etc.), e.g. via a
+    key-switch at the barrier. Always requires a reason and a photo of the
+    vehicle, and is always flagged as an anomaly tied to the operator who
+    triggered it, so it's unmissable in the audit report.
+    """
+    if len(reason.strip()) < 3:
+        raise HTTPException(status_code=400, detail="El motivo es obligatorio")
+
+    camera = db.get(models.Camera, camera_id)
+    if camera is None:
+        raise HTTPException(status_code=404, detail="Cámara no encontrada")
+    if not camera.active:
+        raise HTTPException(status_code=400, detail="La cámara está inactiva")
+
+    image_bytes = await photo.read()
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="La foto es obligatoria para un override manual")
+
+    try:
+        event = visit_service.handle_manual_override(db, camera, plate, reason.strip(), user.id, image_bytes)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return event
+
+
 @router.get("", response_model=list[schemas.DetectionEventOut])
 def list_events(
     plate: str | None = None,

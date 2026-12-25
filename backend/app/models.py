@@ -29,6 +29,7 @@ class DetectionOutcome(str, enum.Enum):
     EXIT = "EXIT"
     DUPLICATE_ENTRY_ANOMALY = "DUPLICATE_ENTRY_ANOMALY"
     EXIT_WITHOUT_ENTRY_ANOMALY = "EXIT_WITHOUT_ENTRY_ANOMALY"
+    MANUAL_OVERRIDE = "MANUAL_OVERRIDE"
 
 
 class UserRole(str, enum.Enum):
@@ -98,8 +99,19 @@ class DetectionEvent(Base):
     detected_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
+    # Set only for a MANUAL_OVERRIDE event: who triggered it (e.g. the exit
+    # key-switch for when the camera/network/payment check fails) and why,
+    # so it can never be mistaken for a normal automated reading.
+    operator_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    override_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
     visit: Mapped["Visit | None"] = relationship(back_populates="detection_events")
     camera: Mapped["Camera"] = relationship(back_populates="detection_events")
+    operator: Mapped["User | None"] = relationship()
+
+    @property
+    def operator_username(self) -> str | None:
+        return self.operator.username if self.operator else None
 
 
 class TicketCharge(Base):

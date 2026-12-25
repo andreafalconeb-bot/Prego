@@ -86,6 +86,11 @@ export function VisitDetailModal({ visitId, onClose }: { visitId: number; onClos
                     {event.confidence != null && (
                       <span className="muted">Confianza: {(event.confidence * 100).toFixed(0)}%</span>
                     )}
+                    {event.outcome === "MANUAL_OVERRIDE" && (
+                      <span className="muted">
+                        Operador: {event.operator_username || "—"} · Motivo: {event.override_reason}
+                      </span>
+                    )}
                   </div>
                 </div>
               ))}

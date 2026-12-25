@@ -168,6 +168,37 @@ export async function detectPlate(payload: DetectPayload): Promise<DetectionEven
   return res.json();
 }
 
+export interface ManualOverridePayload {
+  camera_id: number;
+  plate: string;
+  reason: string;
+  photo: File;
+}
+
+export async function manualOverride(payload: ManualOverridePayload): Promise<DetectionEvent> {
+  const form = new FormData();
+  form.set("camera_id", String(payload.camera_id));
+  form.set("plate", payload.plate);
+  form.set("reason", payload.reason);
+  form.set("photo", payload.photo);
+
+  const token = getToken();
+  const headers = new Headers();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const res = await fetch(`${API_BASE_URL}/api/events/manual-override`, { method: "POST", headers, body: form });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const body = await res.json();
+      detail = body.detail ?? detail;
+    } catch {
+      // ignore
+    }
+    throw new ApiError(res.status, detail);
+  }
+  return res.json();
+}
+
 // ---------- Video plate-reading (testing/demo feature) ----------
 export async function analyzeVideo(video: File): Promise<VideoAnalyzeResponse> {
   const form = new FormData();

@@ -6,7 +6,8 @@ export type DetectionOutcome =
   | "SAME_STAY_REENTRY"
   | "EXIT"
   | "DUPLICATE_ENTRY_ANOMALY"
-  | "EXIT_WITHOUT_ENTRY_ANOMALY";
+  | "EXIT_WITHOUT_ENTRY_ANOMALY"
+  | "MANUAL_OVERRIDE";
 export type UserRole = "ADMIN" | "OPERATOR";
 
 export interface User {
@@ -38,6 +39,8 @@ export interface DetectionEvent {
   photo_path: string | null;
   outcome: DetectionOutcome;
   detected_at: string;
+  operator_username: string | null;
+  override_reason: string | null;
 }
 
 export interface Visit {

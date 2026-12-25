@@ -132,3 +132,55 @@ def handle_detection(
     db.commit()
     db.refresh(event)
     return event
+
+
+def handle_manual_override(
+    db: Session,
+    camera: models.Camera,
+    plate: str,
+    reason: str,
+    operator_user_id: int,
+    image_bytes: bytes,
+) -> models.DetectionEvent:
+    """An operator manually lets a vehicle in/out instead of the normal
+    ALPR-driven flow — e.g. the camera failed to read the plate, or the
+    network/barrier relay is down. Reuses the same entry/exit/re-entry state
+    machine (so tickets and visit stays stay consistent), but is always
+    recorded as an anomaly tied to the operator and a mandatory reason/photo,
+    so it can never pass as a normal automated reading in reports or audits.
+    """
+    if camera.role not in (models.CameraRole.ENTRY, models.CameraRole.EXIT):
+        raise ValueError("La cámara debe tener rol ENTRY o EXIT para procesar un override manual")
+
+    plate = normalize_plate(plate)
+    detected_at = datetime.utcnow()
+    setting = get_settings(db)
+
+    if camera.role == models.CameraRole.ENTRY:
+        direction = models.Direction.IN
+        visit, _ = _handle_entry(db, setting, camera, plate, detected_at)
+    else:
+        direction = models.Direction.OUT
+        visit, _ = _handle_exit(db, camera, plate, detected_at)
+
+    visit.anomaly = True
+    visit.anomaly_note = f"Override manual del operador: {reason}"
+
+    photo_path = save_photo_with_timestamp(image_bytes, plate, detected_at, camera.name)
+
+    event = models.DetectionEvent(
+        visit_id=visit.id,
+        camera_id=camera.id,
+        direction=direction,
+        plate_raw=plate,
+        confidence=None,
+        photo_path=photo_path,
+        outcome=models.DetectionOutcome.MANUAL_OVERRIDE,
+        detected_at=detected_at,
+        operator_user_id=operator_user_id,
+        override_reason=reason,
+    )
+    db.add(event)
+    db.commit()
+    db.refresh(event)
+    return event

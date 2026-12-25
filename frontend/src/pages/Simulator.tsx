@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { analyzeVideo, detectPlate, fetchCameras } from "../api/client";
+import { analyzeVideo, detectPlate, fetchCameras, manualOverride } from "../api/client";
 import type { Camera, DetectionEvent, VideoAnalyzeResponse } from "../api/types";
 import { OutcomeBadge } from "../components/Badges";
 import { ApiError } from "../api/client";
@@ -21,6 +21,14 @@ export function Simulator() {
   const [log, setLog] = useState<DetectionEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const [overrideCameraId, setOverrideCameraId] = useState<number | "">("");
+  const [overridePlate, setOverridePlate] = useState("");
+  const [overrideReason, setOverrideReason] = useState("");
+  const [overridePhoto, setOverridePhoto] = useState<File | null>(null);
+  const [overrideLoading, setOverrideLoading] = useState(false);
+  const [overrideError, setOverrideError] = useState<string | null>(null);
+  const [overrideLog, setOverrideLog] = useState<DetectionEvent[]>([]);
 
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoResult, setVideoResult] = useState<VideoAnalyzeResponse | null>(null);
@@ -48,6 +56,29 @@ export function Simulator() {
       setError(err instanceof ApiError ? err.message : "No se pudo registrar la detección");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function submitOverride(e: FormEvent) {
+    e.preventDefault();
+    if (!overrideCameraId || !overridePhoto) return;
+    setOverrideError(null);
+    setOverrideLoading(true);
+    try {
+      const event = await manualOverride({
+        camera_id: Number(overrideCameraId),
+        plate: overridePlate,
+        reason: overrideReason,
+        photo: overridePhoto,
+      });
+      setOverrideLog((prev) => [event, ...prev]);
+      setOverridePlate("");
+      setOverrideReason("");
+      setOverridePhoto(null);
+    } catch (err) {
+      setOverrideError(err instanceof ApiError ? err.message : "No se pudo registrar el override manual");
+    } finally {
+      setOverrideLoading(false);
     }
   }
 
@@ -233,6 +264,73 @@ export function Simulator() {
             </div>
           )}
         </div>
+      </div>
+
+      <div className="card" style={{ marginTop: 18, borderColor: "var(--danger, #c0392b)" }}>
+        <div className="section-title">Override manual (emergencia)</div>
+        <p className="hint-text" style={{ marginBottom: 12, maxWidth: 640 }}>
+          Para cuando la cámara no lee la placa o el sistema no responde (ej. botón/llave física del
+          operador en la barrera). Queda <strong>siempre marcado como anomalía</strong>, atado al
+          usuario logueado, y exige motivo y foto — no es un camino silencioso.
+        </p>
+        <form onSubmit={submitOverride} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div className="field">
+            <label>Cámara</label>
+            <select value={overrideCameraId} onChange={(e) => setOverrideCameraId(Number(e.target.value))} required>
+              <option value="">Selecciona una cámara</option>
+              {cameras.map((c) => (
+                <option key={c.id} value={c.id} disabled={!c.active}>
+                  {c.name} ({c.role === "ENTRY" ? "Entrada" : c.role === "EXIT" ? "Salida" : "General"})
+                  {!c.active ? " - inactiva" : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label>Placa</label>
+            <input value={overridePlate} onChange={(e) => setOverridePlate(e.target.value.toUpperCase())} required />
+          </div>
+          <div className="field">
+            <label>Motivo (obligatorio)</label>
+            <textarea
+              value={overrideReason}
+              onChange={(e) => setOverrideReason(e.target.value)}
+              minLength={3}
+              required
+              rows={2}
+            />
+          </div>
+          <div className="field">
+            <label>Foto del vehículo (obligatoria)</label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => setOverridePhoto(e.target.files?.[0] ?? null)}
+              required
+            />
+          </div>
+          {overrideError && <div className="error-text">{overrideError}</div>}
+          <button className="btn" type="submit" disabled={overrideLoading || !overrideCameraId || !overridePhoto}>
+            {overrideLoading ? "Registrando..." : "Registrar override manual"}
+          </button>
+        </form>
+
+        {overrideLog.length > 0 && (
+          <div className="timeline" style={{ marginTop: 16 }}>
+            {overrideLog.map((event) => (
+              <div className="timeline-item" key={event.id} style={{ alignItems: "center" }}>
+                <div className="meta">
+                  <strong>{event.plate_raw}</strong>
+                  <span className="muted">{formatDateTime(event.detected_at)}</span>
+                  <OutcomeBadge outcome={event.outcome} />
+                  <span className="muted">
+                    {event.operator_username ? `por ${event.operator_username}` : ""} — {event.override_reason}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -67,6 +67,8 @@ class DetectionEventOut(BaseModel):
     photo_path: str | None
     outcome: DetectionOutcome
     detected_at: datetime
+    operator_username: str | None = None
+    override_reason: str | None = None
 
 
 class DetectRequest(BaseModel):
