@@ -122,3 +122,15 @@ export interface VideoAnalyzeResponse {
   frames: VideoAnalyzeFrame[];
   engine_note: string;
 }
+
+export interface DisplayState {
+  parking_name: string;
+  camera_role: CameraRole;
+  has_data: boolean;
+  plate: string | null;
+  entry_time: string | null;
+  exit_time: string | null;
+  detected_at: string | null;
+  paid_at_entry: boolean;
+  exit_authorized_until: string | null;
+}

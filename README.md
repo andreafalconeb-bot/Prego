@@ -77,6 +77,26 @@ lee la placa o el sistema no responde (ej. botón/llave física del operador
 en la barrera). Exige motivo y foto, y siempre queda marcado como anomalía
 atado al usuario logueado — nunca pasa como una lectura automática normal.
 
+### Pantalla de caseta (display remoto)
+
+Como el sistema no imprime tickets, en `Cámaras` cada cámara de entrada/salida
+tiene un enlace **"Ver pantalla"** que abre `/display/:cameraId` — una página
+pública (sin login) pensada para correr a pantalla completa en un monitor
+físico en la caseta. Se actualiza sola cada 4 segundos contra
+`GET /api/public/display/{camera_id}` y muestra:
+
+- **Entrada:** la placa recién leída, la hora, y el aviso de que no hay
+  ticket impreso (con la recomendación de fotografiar la pantalla, para
+  quien no se sabe su placa).
+- **Salida:** la placa, el tiempo total de estadía y si ya está pagada al
+  llegar o pendiente de cobro en caja.
+- Si no hubo ninguna lectura en los últimos 2 minutos, vuelve sola a un
+  estado neutro ("Esperando el próximo vehículo") en vez de mostrar para
+  siempre el último auto que pasó.
+
+No requiere token ni sesión: lo que muestra (una placa y una hora) es
+exactamente lo mismo que ya ve cualquiera parado frente a la cámara.
+
 ## Arquitectura
 
 ```

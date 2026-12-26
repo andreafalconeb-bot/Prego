@@ -3,6 +3,7 @@ import type {
   Camera,
   DashboardData,
   DetectionEvent,
+  DisplayState,
   Settings,
   TicketCharge,
   User,
@@ -236,6 +237,13 @@ export function fetchSettings(): Promise<Settings> {
 
 export function updateSettings(payload: Partial<Settings>): Promise<Settings> {
   return request("/api/settings", { method: "PUT", headers: jsonHeaders(), body: JSON.stringify(payload) });
+}
+
+// ---------- Display remoto (pantalla pública, sin login) ----------
+export async function fetchDisplayState(cameraId: number): Promise<DisplayState> {
+  const res = await fetch(`${API_BASE_URL}/api/public/display/${cameraId}`);
+  if (!res.ok) throw new ApiError(res.status, "No se pudo cargar el estado de la pantalla");
+  return res.json();
 }
 
 // ---------- Reports ----------

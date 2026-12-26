@@ -10,6 +10,7 @@ import { Cameras } from "./pages/Cameras";
 import { Reports } from "./pages/Reports";
 import { Audit } from "./pages/Audit";
 import { SettingsPage } from "./pages/SettingsPage";
+import { DisplayScreen } from "./pages/DisplayScreen";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -22,6 +23,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/display/:cameraId" element={<DisplayScreen />} />
       <Route
         path="/"
         element={

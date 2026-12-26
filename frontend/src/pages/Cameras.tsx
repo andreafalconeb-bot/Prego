@@ -124,6 +124,7 @@ export function Cameras() {
               <th>Ubicación</th>
               <th>URL de transmisión</th>
               <th>Webhook ANPR (TGW)</th>
+              <th>Pantalla</th>
               <th>Estado</th>
               {isAdmin && <th></th>}
             </tr>
@@ -147,6 +148,15 @@ export function Cameras() {
                         </button>
                       )}
                     </div>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+                <td>
+                  {c.role === "ENTRY" || c.role === "EXIT" ? (
+                    <a href={`/display/${c.id}`} target="_blank" rel="noreferrer">
+                      Ver pantalla
+                    </a>
                   ) : (
                     "—"
                   )}

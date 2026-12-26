@@ -132,6 +132,19 @@ class PayAtEntryRequest(BaseModel):
     notes: str | None = None
 
 
+# ---------- Display remoto (pantalla pública de caseta) ----------
+class DisplayStateOut(BaseModel):
+    parking_name: str
+    camera_role: CameraRole
+    has_data: bool
+    plate: str | None = None
+    entry_time: datetime | None = None
+    exit_time: datetime | None = None
+    detected_at: datetime | None = None
+    paid_at_entry: bool = False
+    exit_authorized_until: datetime | None = None
+
+
 # ---------- Ticket charges (audit) ----------
 class TicketChargeCreate(BaseModel):
     ticket_number: str | None = None
