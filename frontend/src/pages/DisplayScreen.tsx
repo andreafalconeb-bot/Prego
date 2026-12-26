@@ -213,7 +213,7 @@ export function DisplayScreen() {
                   <strong>visitante normal</strong> (pagando la tarifa vigente) o preferís retirarte?
                 </div>
                 <div className="alert-grace">
-                  Si salís dentro de los próximos {state.quick_exit_grace_minutes} minutos, no se te
+                  Si salís dentro de los próximos {state.subscriber_over_capacity_grace_minutes} minutos, no se te
                   cobra nada.
                 </div>
               </div>

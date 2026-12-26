@@ -104,22 +104,41 @@ export function SettingsPage() {
           <div className="section-title">Anulación por salida rápida</div>
           <p className="muted" style={{ marginBottom: 12, maxWidth: 640 }}>
             Como no hay barrera física, un vehículo puede ser leído en la entrada y simplemente
-            retroceder e irse (por ejemplo, si no hay cupo en su grupo de abonados, o no pudo
-            maniobrar). Si entra y vuelve a salir antes de este número de minutos, la visita se anula
-            automáticamente: no se cobra y no cuenta como anomalía.
+            retroceder e irse. Si entra y vuelve a salir antes de este número de minutos, la visita se
+            anula automáticamente: no se cobra y no cuenta como anomalía. El grupo de abonados al tope
+            tiene su propio período, más largo, porque ahí la salida es una decisión del conductor
+            frente al aviso en pantalla, no solo una maniobra.
           </p>
-          <div className="field" style={{ maxWidth: 260 }}>
-            <label>Minutos de gracia para anular sin cobro</label>
-            <input
-              type="number"
-              min={1}
-              max={60}
-              value={settings.quick_exit_grace_minutes}
-              onChange={(e) =>
-                setSettings({ ...settings, quick_exit_grace_minutes: Number(e.target.value) })
-              }
-              disabled={!isAdmin}
-            />
+          <div className="toolbar">
+            <div className="field" style={{ maxWidth: 260 }}>
+              <label>Visitantes normales (maniobra fallida)</label>
+              <input
+                type="number"
+                min={1}
+                max={60}
+                value={settings.quick_exit_grace_minutes}
+                onChange={(e) =>
+                  setSettings({ ...settings, quick_exit_grace_minutes: Number(e.target.value) })
+                }
+                disabled={!isAdmin}
+              />
+            </div>
+            <div className="field" style={{ maxWidth: 260 }}>
+              <label>Grupo de abonados al tope de cupo</label>
+              <input
+                type="number"
+                min={1}
+                max={60}
+                value={settings.subscriber_over_capacity_grace_minutes}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    subscriber_over_capacity_grace_minutes: Number(e.target.value),
+                  })
+                }
+                disabled={!isAdmin}
+              />
+            </div>
           </div>
         </div>
 

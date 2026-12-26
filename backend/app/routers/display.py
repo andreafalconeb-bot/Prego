@@ -57,5 +57,5 @@ def get_display_state(camera_id: int, db: Session = Depends(get_db)):
         exit_authorized_until=visit.exit_authorized_until if visit else None,
         subscriber_group_name=visit.subscriber_group_name if visit else None,
         subscriber_over_capacity=visit.subscriber_over_capacity if visit else False,
-        quick_exit_grace_minutes=setting.quick_exit_grace_minutes,
+        subscriber_over_capacity_grace_minutes=setting.subscriber_over_capacity_grace_minutes,
     )

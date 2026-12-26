@@ -134,11 +134,16 @@ def _handle_exit(
 
     if open_visit is not None:
         stay_minutes = (detected_at - open_visit.entry_time).total_seconds() / 60.0
+        grace_minutes = (
+            setting.subscriber_over_capacity_grace_minutes
+            if open_visit.subscriber_over_capacity
+            else setting.quick_exit_grace_minutes
+        )
         if (
             auto_cancel
             and open_visit.reentry_count == 0
             and not open_visit.paid_at_entry
-            and stay_minutes < setting.quick_exit_grace_minutes
+            and stay_minutes < grace_minutes
         ):
             # No barrier stops the car physically: it may have been read at
             # entry and simply backed out/left — for lack of a free spot in

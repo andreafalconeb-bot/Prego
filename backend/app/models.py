@@ -212,9 +212,13 @@ class Setting(Base):
     reentry_threshold_minutes: Mapped[int] = mapped_column(Integer, default=10)
     # If a vehicle enters and exits again within this many minutes (and never
     # triggered a same-stay re-entry), the whole stay is annulled: no charge.
-    # There's no barrier, so a car can be read at entry and simply back out —
-    # for lack of its own spot in a subscriber group, or any other reason.
-    quick_exit_grace_minutes: Mapped[int] = mapped_column(Integer, default=5)
+    # There's no barrier, so a car can be read at entry and simply back out,
+    # e.g. a failed maneuver. A subscriber-group plate that arrived with no
+    # free spot gets its own, longer grace period (subscriber_over_capacity_
+    # grace_minutes below), since leaving is a deliberate decision prompted by
+    # the entry display, not just a quick in-and-out.
+    quick_exit_grace_minutes: Mapped[int] = mapped_column(Integer, default=3)
+    subscriber_over_capacity_grace_minutes: Mapped[int] = mapped_column(Integer, default=5)
     timezone: Mapped[str] = mapped_column(String(60), default="America/Mexico_City")
 
     printer_enabled: Mapped[bool] = mapped_column(Boolean, default=False)

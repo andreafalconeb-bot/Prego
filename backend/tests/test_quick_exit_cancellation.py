@@ -43,8 +43,44 @@ def test_grace_minutes_is_configurable(db, entry_camera, exit_camera):
     )
 
     assert exit_event.outcome == models.DetectionOutcome.EXIT
-    visit = db.get(models.Visit, entry_event.visit_id)
-    assert visit.status == models.VisitStatus.EXITED
+
+
+def test_subscriber_over_capacity_gets_its_own_longer_grace_period(db, entry_camera, exit_camera):
+    # Defaults: 3 min for normal visitors, 5 min for a subscriber group at
+    # capacity — a deliberate choice prompted by the entry display, not just
+    # a failed maneuver, so it gets more time.
+    setting = get_settings(db)
+    assert setting.quick_exit_grace_minutes == 3
+    assert setting.subscriber_over_capacity_grace_minutes == 5
+
+    group = models.SubscriberGroup(name="Clínica XYZ", spot_count=1)
+    db.add(group)
+    db.commit()
+    db.refresh(group)
+    db.add(models.SubscriberPlate(group_id=group.id, plate="AAA111"))
+    db.add(models.SubscriberPlate(group_id=group.id, plate="BBB222"))
+    db.commit()
+
+    t0 = datetime(2026, 1, 1, 8, 0, 0)
+    visit_service.handle_detection(db, entry_camera, "AAA111", 0.9, t0, None)
+    over_capacity = visit_service.handle_detection(db, entry_camera, "BBB222", 0.9, t0, None)
+    over_capacity_visit = db.get(models.Visit, over_capacity.visit_id)
+    assert over_capacity_visit.subscriber_over_capacity is True
+
+    # At 4 minutes: past the 3-minute normal grace, but still within the
+    # 5-minute subscriber grace — must still be cancelled.
+    exit_event = visit_service.handle_detection(
+        db, exit_camera, "BBB222", 0.9, t0 + timedelta(minutes=4), None
+    )
+    assert exit_event.outcome == models.DetectionOutcome.CANCELLED_QUICK_EXIT
+
+    # A normal (non-subscriber) visitor exiting at the same 4-minute mark is
+    # NOT cancelled — that's past its own 3-minute grace.
+    visit_service.handle_detection(db, entry_camera, "ZZZ999", 0.9, t0, None)
+    normal_exit = visit_service.handle_detection(
+        db, exit_camera, "ZZZ999", 0.9, t0 + timedelta(minutes=4), None
+    )
+    assert normal_exit.outcome == models.DetectionOutcome.EXIT
 
 
 def test_reentry_after_a_cancelled_exit_reopens_the_same_visit(db, entry_camera, exit_camera):

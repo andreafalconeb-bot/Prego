@@ -79,6 +79,7 @@ export interface Settings {
   printer_target: string | null;
   pay_on_entry_enabled: boolean;
   quick_exit_grace_minutes: number;
+  subscriber_over_capacity_grace_minutes: number;
 }
 
 export interface TicketCharge {
@@ -163,5 +164,5 @@ export interface DisplayState {
   exit_authorized_until: string | null;
   subscriber_group_name: string | null;
   subscriber_over_capacity: boolean;
-  quick_exit_grace_minutes: number;
+  subscriber_over_capacity_grace_minutes: number;
 }
