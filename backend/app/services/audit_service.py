@@ -77,7 +77,13 @@ def reconcile(db: Session, start: datetime, end: datetime) -> AuditReport:
         start=start,
         end=end,
         matched=matched,
-        visits_without_charge=[v for v in visits if v.id not in matched_visit_ids],
+        # A CANCELLED visit is expected to have no charge by design (quick
+        # in-and-out, no barrier) — it's not a reconciliation problem to flag.
+        visits_without_charge=[
+            v
+            for v in visits
+            if v.id not in matched_visit_ids and v.status != models.VisitStatus.CANCELLED
+        ],
         charges_without_visit=[c for c in charges if c.id not in matched_charge_ids],
         total_charged=sum(c.amount for c in charges),
     )

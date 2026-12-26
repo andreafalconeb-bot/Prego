@@ -29,6 +29,14 @@ COLUMNS = [
 ]
 
 
+def _status_label(status: models.VisitStatus) -> str:
+    return {
+        models.VisitStatus.OPEN: "Dentro",
+        models.VisitStatus.EXITED: "Salió",
+        models.VisitStatus.CANCELLED: "Anulada",
+    }[status]
+
+
 def _duration_str(entry: datetime, exit_: datetime | None, until: datetime) -> str:
     end = exit_ or until
     delta = end - entry
@@ -65,7 +73,7 @@ def _write_visit_rows(ws, visits: list[models.Visit], cameras_by_id: dict[int, m
             visit.ticket_number or "",
             "Sí" if visit.ticket_printed else "No",
             visit.reentry_count,
-            "Dentro" if visit.status == models.VisitStatus.OPEN else "Salió",
+            _status_label(visit.status),
             visit.anomaly_note or "",
         ]
         for col_idx, value in enumerate(values, start=1):

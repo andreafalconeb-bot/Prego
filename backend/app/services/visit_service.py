@@ -64,7 +64,7 @@ def _handle_entry(
 
     if (
         last_visit is not None
-        and last_visit.status == models.VisitStatus.EXITED
+        and last_visit.status in (models.VisitStatus.EXITED, models.VisitStatus.CANCELLED)
         and not last_visit.paid_at_entry
     ):
         # A visit that paid its flat day rate at entry never gets the
@@ -75,10 +75,15 @@ def _handle_entry(
         if gap_minutes < setting.reentry_threshold_minutes:
             # Same stay: the car left and came back to maneuver/reposition within
             # the configured grace window. Keep the original entry_time, clear the
-            # exit so the stay is "open" again, and do NOT issue a new ticket.
+            # exit so the stay is "open" again, and do NOT issue a new ticket. This
+            # also un-cancels a visit the quick-exit grace rule had just annulled —
+            # it wasn't a dead end after all, the car just came right back.
+            was_cancelled = last_visit.status == models.VisitStatus.CANCELLED
             last_visit.status = models.VisitStatus.OPEN
             last_visit.exit_time = None
             last_visit.reentry_count += 1
+            if was_cancelled:
+                last_visit.anomaly_note = None
             return last_visit, models.DetectionOutcome.SAME_STAY_REENTRY
 
     visit = models.Visit(
@@ -101,6 +106,7 @@ def _handle_entry(
         # going over spot_count means THIS entry is the one that overflowed.
         occupied = subscriber_service.count_occupied(db, group)
         if occupied > group.spot_count:
+            visit.subscriber_over_capacity = True
             visit.anomaly = True
             visit.anomaly_note = (
                 f"Grupo de abonados '{group.name}' superó su cupo de {group.spot_count} "
@@ -112,7 +118,12 @@ def _handle_entry(
 
 
 def _handle_exit(
-    db: Session, camera: models.Camera, plate: str, detected_at: datetime
+    db: Session,
+    setting: models.Setting,
+    camera: models.Camera,
+    plate: str,
+    detected_at: datetime,
+    auto_cancel: bool = True,
 ) -> tuple[models.Visit, models.DetectionOutcome]:
     open_visit = (
         db.query(models.Visit)
@@ -122,6 +133,31 @@ def _handle_exit(
     )
 
     if open_visit is not None:
+        stay_minutes = (detected_at - open_visit.entry_time).total_seconds() / 60.0
+        if (
+            auto_cancel
+            and open_visit.reentry_count == 0
+            and not open_visit.paid_at_entry
+            and stay_minutes < setting.quick_exit_grace_minutes
+        ):
+            # No barrier stops the car physically: it may have been read at
+            # entry and simply backed out/left — for lack of a free spot in
+            # its subscriber group, or any other reason. Treat the whole stay
+            # as if it never happened: no charge, frees up the spot again.
+            open_visit.status = models.VisitStatus.CANCELLED
+            open_visit.exit_time = detected_at
+            open_visit.exit_camera_id = camera.id
+            open_visit.anomaly = False
+            reason = (
+                "no había cupo disponible en su grupo de abonados"
+                if open_visit.subscriber_over_capacity
+                else "posible maniobra de reversa sin llegar a estacionar"
+            )
+            open_visit.anomaly_note = (
+                f"Entrada anulada: salió a los {stay_minutes:.1f} min ({reason}); no se cobra."
+            )
+            return open_visit, models.DetectionOutcome.CANCELLED_QUICK_EXIT
+
         open_visit.status = models.VisitStatus.EXITED
         open_visit.exit_time = detected_at
         open_visit.exit_camera_id = camera.id
@@ -167,7 +203,7 @@ def handle_detection(
         visit, outcome = _handle_entry(db, setting, camera, plate, detected_at)
     else:
         direction = models.Direction.OUT
-        visit, outcome = _handle_exit(db, camera, plate, detected_at)
+        visit, outcome = _handle_exit(db, setting, camera, plate, detected_at)
 
     photo_path = save_photo_with_timestamp(image_bytes, plate, detected_at, camera.name)
 
@@ -214,7 +250,9 @@ def handle_manual_override(
         visit, _ = _handle_entry(db, setting, camera, plate, detected_at)
     else:
         direction = models.Direction.OUT
-        visit, _ = _handle_exit(db, camera, plate, detected_at)
+        # A manual override is a deliberate staff action, never silently
+        # auto-cancelled by the quick-exit grace rule.
+        visit, _ = _handle_exit(db, setting, camera, plate, detected_at, auto_cancel=False)
 
     visit.anomaly = True
     visit.anomaly_note = f"Override manual del operador: {reason}"

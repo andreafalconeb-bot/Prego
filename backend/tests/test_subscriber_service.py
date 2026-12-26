@@ -1,4 +1,4 @@
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 
 from app import models
 from app.services import subscriber_service, visit_service
@@ -61,10 +61,14 @@ def test_exit_frees_up_a_spot_for_the_next_entry(db, entry_camera, exit_camera):
     for p in ("AAA111", "BBB222"):
         _add_plate(db, group, p)
 
-    event1 = visit_service.handle_detection(db, entry_camera, "AAA111", 0.9, None, None)
-    visit_service.handle_detection(db, exit_camera, "AAA111", 0.9, None, None)
+    entry_at = datetime(2026, 1, 15, 18, 0, 0)
+    # A real stay, well beyond the quick-exit grace window, so it closes as a
+    # normal EXITED visit instead of being auto-cancelled.
+    exit_at = entry_at + timedelta(hours=1)
+    event1 = visit_service.handle_detection(db, entry_camera, "AAA111", 0.9, entry_at, None)
+    visit_service.handle_detection(db, exit_camera, "AAA111", 0.9, exit_at, None)
 
-    event2 = visit_service.handle_detection(db, entry_camera, "BBB222", 0.9, None, None)
+    event2 = visit_service.handle_detection(db, entry_camera, "BBB222", 0.9, exit_at, None)
     visit2 = db.get(models.Visit, event2.visit_id)
     assert visit2.anomaly is False
     assert db.get(models.Visit, event1.visit_id).status == models.VisitStatus.EXITED

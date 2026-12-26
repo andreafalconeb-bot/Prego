@@ -98,6 +98,7 @@ class VisitOut(BaseModel):
     exit_authorized_until: datetime | None
     subscriber_group_id: int | None = None
     subscriber_group_name: str | None = None
+    subscriber_over_capacity: bool = False
 
 
 class VisitDetailOut(VisitOut):
@@ -115,6 +116,7 @@ class SettingsOut(BaseModel):
     printer_connection_type: str
     printer_target: str | None
     pay_on_entry_enabled: bool
+    quick_exit_grace_minutes: int
 
 
 class SettingsUpdate(BaseModel):
@@ -126,6 +128,7 @@ class SettingsUpdate(BaseModel):
     printer_connection_type: str | None = None
     printer_target: str | None = None
     pay_on_entry_enabled: bool | None = None
+    quick_exit_grace_minutes: int | None = Field(default=None, ge=1, le=60)
 
 
 # ---------- Pago al llegar ----------
@@ -145,6 +148,9 @@ class DisplayStateOut(BaseModel):
     detected_at: datetime | None = None
     paid_at_entry: bool = False
     exit_authorized_until: datetime | None = None
+    subscriber_group_name: str | None = None
+    subscriber_over_capacity: bool = False
+    quick_exit_grace_minutes: int = 5
 
 
 # ---------- Grupos de abonados (puesto fijo con cupo compartido) ----------

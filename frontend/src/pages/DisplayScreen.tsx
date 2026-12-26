@@ -164,6 +164,23 @@ export function DisplayScreen() {
         .kiosk .status-pill.pending{ background: rgba(245,165,36,0.12); color: var(--k-amber); border: 1px solid rgba(245,165,36,0.4); }
         .kiosk .status-pill .dot{ width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
         .kiosk .goodbye{ font-family: var(--k-display); font-weight: 700; font-size: clamp(24px, 4vw, 40px); }
+        .kiosk .alert{
+          margin-top: clamp(8px, 1.6vw, 18px);
+          max-width: 760px;
+          background: rgba(211,61,61,0.12);
+          border: 1px solid rgba(211,61,61,0.45);
+          border-radius: 16px;
+          padding: clamp(16px, 2.4vw, 28px);
+        }
+        .kiosk .alert-title{
+          font-family: var(--k-display);
+          font-weight: 700;
+          font-size: clamp(20px, 3vw, 30px);
+          color: #ff8080;
+          margin: 0 0 8px;
+        }
+        .kiosk .alert-body{ font-size: clamp(15px, 2vw, 21px); color: var(--k-ink); line-height: 1.5; }
+        .kiosk .alert-grace{ margin-top: 10px; font-size: clamp(13px, 1.6vw, 17px); color: var(--k-ink-dim); }
         .kiosk .idle{ color: var(--k-ink-faint); font-size: clamp(18px, 2.6vw, 28px); font-family: var(--k-display); font-weight: 600; }
       `}</style>
 
@@ -186,18 +203,38 @@ export function DisplayScreen() {
             <div className="meta-line">
               Entrada registrada: <strong>{formatDateTime(state.entry_time ?? state.detected_at)}</strong>
             </div>
-            <div className="notice">
-              <div className="notice-title">Este estacionamiento no entrega ticket</div>
-              <div className="notice-body">
-                A la salida te identificamos automáticamente por tu placa — no necesitás guardar nada en el auto.
+
+            {state.subscriber_over_capacity ? (
+              <div className="alert">
+                <div className="alert-title">No hay cupo en tu grupo de abonados</div>
+                <div className="alert-body">
+                  {state.subscriber_group_name && <>El grupo "{state.subscriber_group_name}" </>}
+                  ya tiene todos sus puestos ocupados en este momento. ¿Deseás ingresar como{" "}
+                  <strong>visitante normal</strong> (pagando la tarifa vigente) o preferís retirarte?
+                </div>
+                <div className="alert-grace">
+                  Si salís dentro de los próximos {state.quick_exit_grace_minutes} minutos, no se te
+                  cobra nada.
+                </div>
               </div>
-            </div>
-            <div className="tip">
-              <IconCamera />
-              <span>
-                Te recomendamos tomar una foto a esta pantalla — placa y hora de entrada — para tu comodidad.
-              </span>
-            </div>
+            ) : (
+              <>
+                <div className="notice">
+                  <div className="notice-title">Este estacionamiento no entrega ticket</div>
+                  <div className="notice-body">
+                    A la salida te identificamos automáticamente por tu placa — no necesitás guardar
+                    nada en el auto.
+                  </div>
+                </div>
+                <div className="tip">
+                  <IconCamera />
+                  <span>
+                    Te recomendamos tomar una foto a esta pantalla — placa y hora de entrada — para tu
+                    comodidad.
+                  </span>
+                </div>
+              </>
+            )}
           </>
         )}
 

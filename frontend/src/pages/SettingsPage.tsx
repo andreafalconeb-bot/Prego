@@ -101,6 +101,29 @@ export function SettingsPage() {
         </div>
 
         <div className="card">
+          <div className="section-title">Anulación por salida rápida</div>
+          <p className="muted" style={{ marginBottom: 12, maxWidth: 640 }}>
+            Como no hay barrera física, un vehículo puede ser leído en la entrada y simplemente
+            retroceder e irse (por ejemplo, si no hay cupo en su grupo de abonados, o no pudo
+            maniobrar). Si entra y vuelve a salir antes de este número de minutos, la visita se anula
+            automáticamente: no se cobra y no cuenta como anomalía.
+          </p>
+          <div className="field" style={{ maxWidth: 260 }}>
+            <label>Minutos de gracia para anular sin cobro</label>
+            <input
+              type="number"
+              min={1}
+              max={60}
+              value={settings.quick_exit_grace_minutes}
+              onChange={(e) =>
+                setSettings({ ...settings, quick_exit_grace_minutes: Number(e.target.value) })
+              }
+              disabled={!isAdmin}
+            />
+          </div>
+        </div>
+
+        <div className="card">
           <div className="section-title">Pago al llegar</div>
           <p className="muted" style={{ marginBottom: 12, maxWidth: 640 }}>
             Si se habilita, el operador puede cobrar una tarifa plana del día apenas el vehículo

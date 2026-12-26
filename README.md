@@ -118,7 +118,27 @@ dentro de su horario), la visita queda etiquetada con ese grupo. Si ya hay
 tantos vehículos del grupo adentro como su cupo permite, **no se bloquea
 físicamente la entrada** (el software no controla la barrera todavía) — pero
 la visita se marca como anomalía con el detalle de qué grupo superó su cupo,
-para que el operador lo revise.
+para que el operador lo revise. Además, la pantalla de entrada (ver
+"Pantalla de caseta" arriba) le avisa al conductor que su grupo está al tope
+y que puede entrar como visitante normal pagando tarifa, o retirarse sin
+cargo — ver la siguiente sección.
+
+### Anulación por salida rápida (sin barrera física)
+
+Como el sistema no tiene barrera que impida físicamente el paso, un vehículo
+puede ser leído en la entrada y simplemente retroceder e irse — ya sea
+porque no había cupo en su grupo de abonados, porque no pudo maniobrar, o
+por cualquier otro motivo. Configuración → "Anulación por salida rápida"
+define cuántos minutos de gracia tiene (por defecto 5): si el mismo vehículo
+sale de nuevo dentro de ese tiempo, **la visita se anula automáticamente**
+(estado `CANCELLED`): no se cobra, no cuenta como anomalía, y si pertenecía
+a un grupo de abonados, libera el cupo de inmediato para el siguiente.
+
+Si en cambio el vehículo vuelve a entrar dentro de la regla de reingreso
+normal (en vez de irse del todo), la anulación se deshace automáticamente y
+la estadía continúa como un reingreso normal de la misma visita. La
+anulación nunca aplica a un override manual del operador ni a una visita ya
+pagada al llegar — esas estadías siempre quedan como una salida real.
 
 ## Arquitectura
 

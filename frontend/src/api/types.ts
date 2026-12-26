@@ -1,13 +1,14 @@
 export type CameraRole = "ENTRY" | "EXIT" | "GENERAL";
 export type Direction = "IN" | "OUT";
-export type VisitStatus = "OPEN" | "EXITED";
+export type VisitStatus = "OPEN" | "EXITED" | "CANCELLED";
 export type DetectionOutcome =
   | "NEW_ENTRY"
   | "SAME_STAY_REENTRY"
   | "EXIT"
   | "DUPLICATE_ENTRY_ANOMALY"
   | "EXIT_WITHOUT_ENTRY_ANOMALY"
-  | "MANUAL_OVERRIDE";
+  | "MANUAL_OVERRIDE"
+  | "CANCELLED_QUICK_EXIT";
 export type UserRole = "ADMIN" | "OPERATOR";
 
 export interface User {
@@ -61,6 +62,7 @@ export interface Visit {
   exit_authorized_until: string | null;
   subscriber_group_id: number | null;
   subscriber_group_name: string | null;
+  subscriber_over_capacity: boolean;
 }
 
 export interface VisitDetail extends Visit {
@@ -76,6 +78,7 @@ export interface Settings {
   printer_connection_type: string;
   printer_target: string | null;
   pay_on_entry_enabled: boolean;
+  quick_exit_grace_minutes: number;
 }
 
 export interface TicketCharge {
@@ -158,4 +161,7 @@ export interface DisplayState {
   detected_at: string | null;
   paid_at_entry: boolean;
   exit_authorized_until: string | null;
+  subscriber_group_name: string | null;
+  subscriber_over_capacity: boolean;
+  quick_exit_grace_minutes: number;
 }

@@ -68,6 +68,11 @@ class Direction(str, enum.Enum):
 class VisitStatus(str, enum.Enum):
     OPEN = "OPEN"
     EXITED = "EXITED"
+    # Entered and left again within the quick-exit grace window (see
+    # Setting.quick_exit_grace_minutes) — there's no barrier, so a vehicle can
+    # be read at entry and simply back out/leave without ever really staying.
+    # Treated as if it never happened: no charge, frees up any subscriber spot.
+    CANCELLED = "CANCELLED"
 
 
 class DetectionOutcome(str, enum.Enum):
@@ -77,6 +82,7 @@ class DetectionOutcome(str, enum.Enum):
     DUPLICATE_ENTRY_ANOMALY = "DUPLICATE_ENTRY_ANOMALY"
     EXIT_WITHOUT_ENTRY_ANOMALY = "EXIT_WITHOUT_ENTRY_ANOMALY"
     MANUAL_OVERRIDE = "MANUAL_OVERRIDE"
+    CANCELLED_QUICK_EXIT = "CANCELLED_QUICK_EXIT"
 
 
 class UserRole(str, enum.Enum):
@@ -132,6 +138,7 @@ class Visit(Base):
     # Set when the plate matched an active SubscriberGroup at entry time,
     # whether or not the group had a free spot (see subscriber_service).
     subscriber_group_id: Mapped[int | None] = mapped_column(ForeignKey("subscriber_groups.id"), nullable=True)
+    subscriber_over_capacity: Mapped[bool] = mapped_column(Boolean, default=False)
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -203,6 +210,11 @@ class Setting(Base):
     parking_name: Mapped[str] = mapped_column(String(200), default="Estacionamiento")
     address: Mapped[str | None] = mapped_column(String(255), nullable=True)
     reentry_threshold_minutes: Mapped[int] = mapped_column(Integer, default=10)
+    # If a vehicle enters and exits again within this many minutes (and never
+    # triggered a same-stay re-entry), the whole stay is annulled: no charge.
+    # There's no barrier, so a car can be read at entry and simply back out —
+    # for lack of its own spot in a subscriber group, or any other reason.
+    quick_exit_grace_minutes: Mapped[int] = mapped_column(Integer, default=5)
     timezone: Mapped[str] = mapped_column(String(60), default="America/Mexico_City")
 
     printer_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
