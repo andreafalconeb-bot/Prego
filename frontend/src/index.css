@@ -316,6 +316,11 @@ tbody tr:hover {
   color: var(--warn);
 }
 
+.badge.info {
+  background: #e8edfc;
+  color: var(--primary-dark);
+}
+
 .plate {
   font-family: "SFMono-Regular", Consolas, monospace;
   font-weight: 700;

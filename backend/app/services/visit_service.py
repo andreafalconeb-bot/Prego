@@ -28,6 +28,17 @@ def end_of_local_day(reference: datetime, tz_name: str) -> datetime:
     return local_end.astimezone(timezone.utc).replace(tzinfo=None)
 
 
+def local_time_of_day(reference: datetime, tz_name: str):
+    """The time-of-day (ignoring the date) that `reference` — a naive UTC
+    datetime — falls on in the parking lot's configured timezone.
+    """
+    try:
+        tz = ZoneInfo(tz_name)
+    except ZoneInfoNotFoundError:
+        tz = timezone.utc
+    return reference.replace(tzinfo=timezone.utc).astimezone(tz).time()
+
+
 def _latest_visit_for_plate(db: Session, plate: str) -> models.Visit | None:
     return (
         db.query(models.Visit)
@@ -78,6 +89,24 @@ def _handle_entry(
     )
     db.add(visit)
     db.flush()
+
+    # Local import: subscriber_service itself imports local_time_of_day from
+    # this module, so importing it at module scope here would be circular.
+    from . import subscriber_service
+
+    group = subscriber_service.find_active_subscription(db, plate, detected_at)
+    if group is not None:
+        visit.subscriber_group_id = group.id
+        # This new visit is already flushed as OPEN, so it's included below —
+        # going over spot_count means THIS entry is the one that overflowed.
+        occupied = subscriber_service.count_occupied(db, group)
+        if occupied > group.spot_count:
+            visit.anomaly = True
+            visit.anomaly_note = (
+                f"Grupo de abonados '{group.name}' superó su cupo de {group.spot_count} "
+                f"puesto(s) ({occupied} vehículos del grupo dentro)"
+            )
+
     ticket_service.issue_entry_ticket(db, setting, visit, detected_at)
     return visit, models.DetectionOutcome.NEW_ENTRY
 

@@ -109,6 +109,7 @@ export function Visits() {
                   <td>{v.ticket_number || "—"}</td>
                   <td>
                     <StatusBadge status={v.status} /> <AnomalyBadge anomaly={v.anomaly} />
+                    {v.subscriber_group_name && <span className="badge info">Abonado: {v.subscriber_group_name}</span>}
                   </td>
                 </tr>
               ))}

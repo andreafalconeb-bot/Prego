@@ -59,6 +59,8 @@ export interface Visit {
   anomaly_note: string | null;
   paid_at_entry: boolean;
   exit_authorized_until: string | null;
+  subscriber_group_id: number | null;
+  subscriber_group_name: string | null;
 }
 
 export interface VisitDetail extends Visit {
@@ -121,6 +123,29 @@ export interface VideoAnalyzeFrame {
 export interface VideoAnalyzeResponse {
   frames: VideoAnalyzeFrame[];
   engine_note: string;
+}
+
+export type SubscriberSchedule = "ALL_DAY" | "DAY" | "NIGHT";
+
+export interface SubscriberPlate {
+  id: number;
+  plate: string;
+  label: string | null;
+  active: boolean;
+}
+
+export interface SubscriberGroup {
+  id: number;
+  name: string;
+  spot_count: number;
+  schedule: SubscriberSchedule;
+  day_start: string | null;
+  day_end: string | null;
+  active: boolean;
+  notes: string | null;
+  created_at: string;
+  plates: SubscriberPlate[];
+  occupied_count: number;
 }
 
 export interface DisplayState {

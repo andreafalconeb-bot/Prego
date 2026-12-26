@@ -7,6 +7,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Visits } from "./pages/Visits";
 import { Simulator } from "./pages/Simulator";
 import { Cameras } from "./pages/Cameras";
+import { Subscribers } from "./pages/Subscribers";
 import { Reports } from "./pages/Reports";
 import { Audit } from "./pages/Audit";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -53,6 +54,14 @@ function AppRoutes() {
         element={
           <RequireAuth>
             <Cameras />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/subscribers"
+        element={
+          <RequireAuth>
+            <Subscribers />
           </RequireAuth>
         }
       />

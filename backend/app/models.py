@@ -1,7 +1,7 @@
 import enum
-from datetime import datetime
+from datetime import datetime, time
 
-from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, Integer, String, Text, Time
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -11,6 +11,53 @@ class CameraRole(str, enum.Enum):
     ENTRY = "ENTRY"
     EXIT = "EXIT"
     GENERAL = "GENERAL"
+
+
+class SubscriberSchedule(str, enum.Enum):
+    ALL_DAY = "ALL_DAY"
+    DAY = "DAY"
+    NIGHT = "NIGHT"
+
+
+class SubscriberGroup(Base):
+    """A fixed-spot subscription shared by a pool of plates: an individual
+    with several personal cars (spot_count=1) and a nearby company/clinic
+    that reserves several spots for a larger pool of plates (spot_count=N)
+    are the same case — the only difference is the number. The invariant
+    enforced is: never more than `spot_count` of this group's plates open
+    (inside) at the same time.
+    """
+
+    __tablename__ = "subscriber_groups"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(150), nullable=False)
+    spot_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    schedule: Mapped[SubscriberSchedule] = mapped_column(Enum(SubscriberSchedule), default=SubscriberSchedule.ALL_DAY)
+    # Only meaningful when schedule is DAY or NIGHT; a NIGHT window may wrap
+    # past midnight (e.g. 19:00-07:00).
+    day_start: Mapped[time | None] = mapped_column(Time, nullable=True)
+    day_end: Mapped[time | None] = mapped_column(Time, nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    notes: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+    plates: Mapped[list["SubscriberPlate"]] = relationship(
+        back_populates="group", cascade="all, delete-orphan", order_by="SubscriberPlate.id"
+    )
+
+
+class SubscriberPlate(Base):
+    __tablename__ = "subscriber_plates"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("subscriber_groups.id"), nullable=False, index=True)
+    plate: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    label: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+    group: Mapped["SubscriberGroup"] = relationship(back_populates="plates")
 
 
 class Direction(str, enum.Enum):
@@ -82,6 +129,10 @@ class Visit(Base):
     paid_at_entry: Mapped[bool] = mapped_column(Boolean, default=False)
     exit_authorized_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
+    # Set when the plate matched an active SubscriberGroup at entry time,
+    # whether or not the group had a free spot (see subscriber_service).
+    subscriber_group_id: Mapped[int | None] = mapped_column(ForeignKey("subscriber_groups.id"), nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -89,6 +140,11 @@ class Visit(Base):
     exit_camera: Mapped["Camera | None"] = relationship(foreign_keys=[exit_camera_id])
     detection_events: Mapped[list["DetectionEvent"]] = relationship(back_populates="visit", order_by="DetectionEvent.detected_at")
     ticket_charges: Mapped[list["TicketCharge"]] = relationship(back_populates="matched_visit")
+    subscriber_group: Mapped["SubscriberGroup | None"] = relationship()
+
+    @property
+    def subscriber_group_name(self) -> str | None:
+        return self.subscriber_group.name if self.subscriber_group else None
 
 
 class DetectionEvent(Base):

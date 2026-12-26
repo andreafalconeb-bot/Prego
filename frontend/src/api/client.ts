@@ -5,6 +5,7 @@ import type {
   DetectionEvent,
   DisplayState,
   Settings,
+  SubscriberGroup,
   TicketCharge,
   User,
   VideoAnalyzeResponse,
@@ -244,6 +245,52 @@ export async function fetchDisplayState(cameraId: number): Promise<DisplayState>
   const res = await fetch(`${API_BASE_URL}/api/public/display/${cameraId}`);
   if (!res.ok) throw new ApiError(res.status, "No se pudo cargar el estado de la pantalla");
   return res.json();
+}
+
+// ---------- Grupos de abonados (puesto fijo con cupo compartido) ----------
+export interface SubscriberGroupPayload {
+  name: string;
+  spot_count: number;
+  schedule: string;
+  day_start?: string | null;
+  day_end?: string | null;
+  notes?: string | null;
+  active?: boolean;
+}
+
+export function fetchSubscriberGroups(): Promise<SubscriberGroup[]> {
+  return request("/api/subscriber-groups");
+}
+
+export function createSubscriberGroup(payload: SubscriberGroupPayload): Promise<SubscriberGroup> {
+  return request("/api/subscriber-groups", { method: "POST", headers: jsonHeaders(), body: JSON.stringify(payload) });
+}
+
+export function updateSubscriberGroup(id: number, payload: Partial<SubscriberGroupPayload>): Promise<SubscriberGroup> {
+  return request(`/api/subscriber-groups/${id}`, {
+    method: "PATCH",
+    headers: jsonHeaders(),
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteSubscriberGroup(id: number): Promise<void> {
+  return request(`/api/subscriber-groups/${id}`, { method: "DELETE" });
+}
+
+export function addSubscriberPlate(
+  groupId: number,
+  payload: { plate: string; label?: string | null }
+): Promise<SubscriberGroup> {
+  return request(`/api/subscriber-groups/${groupId}/plates`, {
+    method: "POST",
+    headers: jsonHeaders(),
+    body: JSON.stringify(payload),
+  });
+}
+
+export function removeSubscriberPlate(groupId: number, plateId: number): Promise<SubscriberGroup> {
+  return request(`/api/subscriber-groups/${groupId}/plates/${plateId}`, { method: "DELETE" });
 }
 
 // ---------- Reports ----------

@@ -86,6 +86,12 @@ export function VisitDetailModal({ visitId, onClose }: { visitId: number; onClos
               <dd>{visit.ticket_printed ? "Sí" : "No"}</dd>
               <dt>Reingresos</dt>
               <dd>{visit.reentry_count}</dd>
+              {visit.subscriber_group_name && (
+                <>
+                  <dt>Abonado</dt>
+                  <dd>{visit.subscriber_group_name}</dd>
+                </>
+              )}
               {visit.anomaly && (
                 <>
                   <dt>Nota</dt>

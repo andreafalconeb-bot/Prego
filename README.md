@@ -97,6 +97,29 @@ físico en la caseta. Se actualiza sola cada 4 segundos contra
 No requiere token ni sesión: lo que muestra (una placa y una hora) es
 exactamente lo mismo que ya ve cualquiera parado frente a la cámara.
 
+### Abonados (puesto fijo con cupo compartido)
+
+En `Abonados` se crean grupos de placas que comparten un cupo de vehículos
+simultáneos — cubre dos casos que son en realidad el mismo:
+
+- **Una persona con varios autos propios** (ej. 3-4 placas), pero solo un
+  puesto: se crea un grupo con `cupo = 1` y esas placas como miembros. Nunca
+  puede haber más de uno de sus autos adentro a la vez.
+- **Una empresa o clínica vecina con varias plazas reservadas** para un pool
+  más grande de empleados/pacientes (ej. 4 plazas, 15 placas habilitadas):
+  mismo concepto con `cupo = 4` y 15 placas como miembros.
+
+Cada grupo también tiene un horario — **24 horas**, **diurno** o
+**nocturno** (con su propia franja configurable, ej. 19:00-07:00) — para
+cubrir abonos que solo aplican de día o de noche.
+
+Cuando entra un vehículo cuya placa pertenece a un grupo activo (y está
+dentro de su horario), la visita queda etiquetada con ese grupo. Si ya hay
+tantos vehículos del grupo adentro como su cupo permite, **no se bloquea
+físicamente la entrada** (el software no controla la barrera todavía) — pero
+la visita se marca como anomalía con el detalle de qué grupo superó su cupo,
+para que el operador lo revise.
+
 ## Arquitectura
 
 ```

@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { to: "/visits", label: "Registros" },
   { to: "/simulator", label: "Simulador de cámara" },
   { to: "/cameras", label: "Cámaras" },
+  { to: "/subscribers", label: "Abonados" },
   { to: "/reports", label: "Reportes" },
   { to: "/audit", label: "Tickets y auditoría" },
   { to: "/settings", label: "Configuración" },

@@ -1,8 +1,8 @@
-from datetime import datetime
+from datetime import datetime, time
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .models import CameraRole, DetectionOutcome, Direction, UserRole, VisitStatus
+from .models import CameraRole, DetectionOutcome, Direction, SubscriberSchedule, UserRole, VisitStatus
 
 
 # ---------- Auth ----------
@@ -96,6 +96,8 @@ class VisitOut(BaseModel):
     anomaly_note: str | None
     paid_at_entry: bool
     exit_authorized_until: datetime | None
+    subscriber_group_id: int | None = None
+    subscriber_group_name: str | None = None
 
 
 class VisitDetailOut(VisitOut):
@@ -143,6 +145,52 @@ class DisplayStateOut(BaseModel):
     detected_at: datetime | None = None
     paid_at_entry: bool = False
     exit_authorized_until: datetime | None = None
+
+
+# ---------- Grupos de abonados (puesto fijo con cupo compartido) ----------
+class SubscriberPlateOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    plate: str
+    label: str | None
+    active: bool
+
+
+class SubscriberPlateCreate(BaseModel):
+    plate: str = Field(..., min_length=2, max_length=20)
+    label: str | None = None
+
+
+class SubscriberGroupBase(BaseModel):
+    name: str
+    spot_count: int = Field(default=1, ge=1, le=500)
+    schedule: SubscriberSchedule = SubscriberSchedule.ALL_DAY
+    day_start: time | None = None
+    day_end: time | None = None
+    notes: str | None = None
+
+
+class SubscriberGroupCreate(SubscriberGroupBase):
+    pass
+
+
+class SubscriberGroupUpdate(BaseModel):
+    name: str | None = None
+    spot_count: int | None = Field(default=None, ge=1, le=500)
+    schedule: SubscriberSchedule | None = None
+    day_start: time | None = None
+    day_end: time | None = None
+    active: bool | None = None
+    notes: str | None = None
+
+
+class SubscriberGroupOut(SubscriberGroupBase):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    active: bool
+    created_at: datetime
+    plates: list[SubscriberPlateOut] = []
+    occupied_count: int = 0
 
 
 # ---------- Ticket charges (audit) ----------
