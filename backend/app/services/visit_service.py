@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from sqlalchemy.orm import Session
 
 from .. import models
-from . import ticket_service
+from . import tariff_service, ticket_service
 from .photo_service import save_photo_with_timestamp
 from .settings_service import get_settings
 
@@ -84,6 +84,7 @@ def _handle_entry(
             last_visit.reentry_count += 1
             if was_cancelled:
                 last_visit.anomaly_note = None
+                last_visit.expected_amount = None
             return last_visit, models.DetectionOutcome.SAME_STAY_REENTRY
 
     visit = models.Visit(
@@ -161,11 +162,13 @@ def _handle_exit(
             open_visit.anomaly_note = (
                 f"Entrada anulada: salió a los {stay_minutes:.1f} min ({reason}); no se cobra."
             )
+            open_visit.expected_amount = 0.0
             return open_visit, models.DetectionOutcome.CANCELLED_QUICK_EXIT
 
         open_visit.status = models.VisitStatus.EXITED
         open_visit.exit_time = detected_at
         open_visit.exit_camera_id = camera.id
+        open_visit.expected_amount = tariff_service.compute_expected_amount(open_visit, setting, detected_at)
         return open_visit, models.DetectionOutcome.EXIT
 
     visit = models.Visit(
@@ -177,6 +180,7 @@ def _handle_exit(
         anomaly=True,
         anomaly_note="Salida detectada sin una entrada registrada previamente",
     )
+    visit.expected_amount = tariff_service.compute_expected_amount(visit, setting, detected_at)
     db.add(visit)
     db.flush()
     return visit, models.DetectionOutcome.EXIT_WITHOUT_ENTRY_ANOMALY

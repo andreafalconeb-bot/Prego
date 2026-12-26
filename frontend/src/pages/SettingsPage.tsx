@@ -77,6 +77,80 @@ export function SettingsPage() {
         </div>
 
         <div className="card">
+          <div className="section-title">Tarifa de visitantes</div>
+          <p className="muted" style={{ marginBottom: 12, maxWidth: 640 }}>
+            Primer bloque a tarifa plana, luego una fracción por cada tramo de minutos adicional,
+            hasta un tope diario. El tope se cobra una sola vez por estadía continua, sin importar
+            cuántos días calendario cruce. "Pago al llegar" siempre cobra exactamente el tope diario.
+          </p>
+          <div className="toolbar">
+            <div className="field" style={{ maxWidth: 160 }}>
+              <label>Primer bloque (min)</label>
+              <input
+                type="number"
+                min={1}
+                value={settings.tariff_first_block_minutes}
+                onChange={(e) =>
+                  setSettings({ ...settings, tariff_first_block_minutes: Number(e.target.value) })
+                }
+                disabled={!isAdmin}
+              />
+            </div>
+            <div className="field" style={{ maxWidth: 160 }}>
+              <label>Precio primer bloque</label>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={settings.tariff_first_block_amount}
+                onChange={(e) =>
+                  setSettings({ ...settings, tariff_first_block_amount: Number(e.target.value) })
+                }
+                disabled={!isAdmin}
+              />
+            </div>
+            <div className="field" style={{ maxWidth: 160 }}>
+              <label>Fracción (min)</label>
+              <input
+                type="number"
+                min={1}
+                value={settings.tariff_fraction_minutes}
+                onChange={(e) =>
+                  setSettings({ ...settings, tariff_fraction_minutes: Number(e.target.value) })
+                }
+                disabled={!isAdmin}
+              />
+            </div>
+            <div className="field" style={{ maxWidth: 160 }}>
+              <label>Precio por fracción</label>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={settings.tariff_fraction_amount}
+                onChange={(e) =>
+                  setSettings({ ...settings, tariff_fraction_amount: Number(e.target.value) })
+                }
+                disabled={!isAdmin}
+              />
+            </div>
+            <div className="field" style={{ maxWidth: 160 }}>
+              <label>Tope diario</label>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={settings.tariff_daily_cap_amount}
+                onChange={(e) =>
+                  setSettings({ ...settings, tariff_daily_cap_amount: Number(e.target.value) })
+                }
+                disabled={!isAdmin}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
           <div className="section-title">Regla de reingreso</div>
           <p className="muted" style={{ marginBottom: 12, maxWidth: 640 }}>
             Si un vehículo sale y vuelve a entrar antes de este número de minutos, se considera que

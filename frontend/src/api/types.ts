@@ -63,6 +63,7 @@ export interface Visit {
   subscriber_group_id: number | null;
   subscriber_group_name: string | null;
   subscriber_over_capacity: boolean;
+  expected_amount: number | null;
 }
 
 export interface VisitDetail extends Visit {
@@ -80,6 +81,11 @@ export interface Settings {
   pay_on_entry_enabled: boolean;
   quick_exit_grace_minutes: number;
   subscriber_over_capacity_grace_minutes: number;
+  tariff_first_block_minutes: number;
+  tariff_first_block_amount: number;
+  tariff_fraction_minutes: number;
+  tariff_fraction_amount: number;
+  tariff_daily_cap_amount: number;
 }
 
 export interface TicketCharge {
@@ -150,6 +156,9 @@ export interface SubscriberGroup {
   created_at: string;
   plates: SubscriberPlate[];
   occupied_count: number;
+  per_spot_monthly_fee: number;
+  extra_plate_monthly_fee: number;
+  monthly_fee: number;
 }
 
 export interface DisplayState {

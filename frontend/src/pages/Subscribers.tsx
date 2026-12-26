@@ -18,7 +18,13 @@ const emptyForm = {
   day_start: "",
   day_end: "",
   notes: "",
+  per_spot_monthly_fee: 1500,
+  extra_plate_monthly_fee: 300,
 };
+
+function formatMoney(amount: number): string {
+  return amount.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
 
 const scheduleLabel: Record<SubscriberSchedule, string> = {
   ALL_DAY: "24 horas",
@@ -83,6 +89,8 @@ export function Subscribers() {
         day_start: form.schedule === "ALL_DAY" ? null : form.day_start || null,
         day_end: form.schedule === "ALL_DAY" ? null : form.day_end || null,
         notes: form.notes || null,
+        per_spot_monthly_fee: form.per_spot_monthly_fee,
+        extra_plate_monthly_fee: form.extra_plate_monthly_fee,
       });
       setForm(emptyForm);
       load();
@@ -181,6 +189,28 @@ export function Subscribers() {
                 </div>
               </>
             )}
+            <div className="field">
+              <label>Precio por puesto (mensual)</label>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={form.per_spot_monthly_fee}
+                onChange={(e) => setForm({ ...form, per_spot_monthly_fee: Number(e.target.value) })}
+                style={{ width: 120 }}
+              />
+            </div>
+            <div className="field">
+              <label>Recargo por placa extra</label>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={form.extra_plate_monthly_fee}
+                onChange={(e) => setForm({ ...form, extra_plate_monthly_fee: Number(e.target.value) })}
+                style={{ width: 120 }}
+              />
+            </div>
             <div className="field" style={{ flex: 1, minWidth: 200 }}>
               <label>Notas</label>
               <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
@@ -205,6 +235,14 @@ export function Subscribers() {
                   {scheduleLabel[g.schedule]}
                   {g.schedule !== "ALL_DAY" && g.day_start && g.day_end && ` (${g.day_start.slice(0, 5)} - ${g.day_end.slice(0, 5)})`}
                   {g.notes && ` · ${g.notes}`}
+                </div>
+                <div className="muted">
+                  Cuota mensual de referencia: <strong>${formatMoney(g.monthly_fee)}</strong> (${formatMoney(g.per_spot_monthly_fee)}
+                  {" × "}
+                  {g.spot_count} puesto{g.spot_count !== 1 ? "s" : ""}
+                  {g.plates.length > g.spot_count &&
+                    ` + $${formatMoney(g.extra_plate_monthly_fee)} × ${g.plates.length - g.spot_count} placa(s) extra`}
+                  )
                 </div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>

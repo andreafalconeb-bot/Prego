@@ -10,7 +10,6 @@ export function VisitDetailModal({ visitId, onClose }: { visitId: number; onClos
   const [photos, setPhotos] = useState<Record<number, string>>({});
   const [settings, setSettings] = useState<Settings | null>(null);
 
-  const [payAmount, setPayAmount] = useState("");
   const [payNotes, setPayNotes] = useState("");
   const [paySubmitting, setPaySubmitting] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
@@ -40,8 +39,7 @@ export function VisitDetailModal({ visitId, onClose }: { visitId: number; onClos
     setPayError(null);
     setPaySubmitting(true);
     try {
-      await payAtEntry(visitId, { amount: Number(payAmount), notes: payNotes || undefined });
-      setPayAmount("");
+      await payAtEntry(visitId, { notes: payNotes || undefined });
       setPayNotes("");
       load();
     } catch (err) {
@@ -92,6 +90,16 @@ export function VisitDetailModal({ visitId, onClose }: { visitId: number; onClos
                   <dd>{visit.subscriber_group_name}</dd>
                 </>
               )}
+              {visit.expected_amount != null && (
+                <>
+                  <dt>Monto esperado</dt>
+                  <dd>
+                    {visit.expected_amount === 0
+                      ? "$0.00 (cubierto por cuota de abonado o visita anulada)"
+                      : `$${visit.expected_amount.toFixed(2)}`}
+                  </dd>
+                </>
+              )}
               {visit.anomaly && (
                 <>
                   <dt>Nota</dt>
@@ -113,21 +121,14 @@ export function VisitDetailModal({ visitId, onClose }: { visitId: number; onClos
                 style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 20 }}
               >
                 <div className="field" style={{ maxWidth: 140 }}>
-                  <label>Monto (pago al llegar)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={payAmount}
-                    onChange={(e) => setPayAmount(e.target.value)}
-                    required
-                  />
+                  <label>Monto (tope diario)</label>
+                  <input value={settings ? `$${settings.tariff_daily_cap_amount.toFixed(2)}` : "—"} disabled />
                 </div>
                 <div className="field" style={{ flex: 1, minWidth: 160 }}>
                   <label>Notas (opcional)</label>
                   <input value={payNotes} onChange={(e) => setPayNotes(e.target.value)} />
                 </div>
-                <button className="btn" type="submit" disabled={paySubmitting || !payAmount}>
+                <button className="btn" type="submit" disabled={paySubmitting}>
                   {paySubmitting ? "Registrando..." : "Marcar pagado al llegar"}
                 </button>
                 {payError && <div className="error-text" style={{ width: "100%" }}>{payError}</div>}

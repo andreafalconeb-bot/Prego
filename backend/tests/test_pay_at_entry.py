@@ -60,22 +60,27 @@ def test_end_of_local_day_falls_back_to_utc_for_unknown_timezone():
 
 def test_pay_at_entry_rejected_when_feature_disabled(auth_client, db, entry_camera):
     event = visit_service.handle_detection(db, entry_camera, "abc123", 0.9, None, None)
-    r = auth_client.post(f"/api/visits/{event.visit_id}/pay-at-entry", json={"amount": 50})
+    r = auth_client.post(f"/api/visits/{event.visit_id}/pay-at-entry", json={})
     assert r.status_code == 400
 
 
 def test_pay_at_entry_marks_visit_and_creates_charge(auth_client, db, entry_camera):
     _enable_pay_on_entry(db)
     event = visit_service.handle_detection(db, entry_camera, "abc123", 0.9, None, None)
+    setting = get_settings(db)
 
-    r = auth_client.post(f"/api/visits/{event.visit_id}/pay-at-entry", json={"amount": 50, "notes": "tarifa día"})
+    r = auth_client.post(f"/api/visits/{event.visit_id}/pay-at-entry", json={"notes": "tarifa día"})
     assert r.status_code == 200
     body = r.json()
     assert body["paid_at_entry"] is True
     assert body["exit_authorized_until"] is not None
+    assert body["expected_amount"] == setting.tariff_daily_cap_amount
 
     charge = db.query(models.TicketCharge).filter(models.TicketCharge.plate == "ABC123").one()
-    assert charge.amount == 50
+    # El monto siempre es el tope diario de la tarifa, no uno tipeado a mano —
+    # así "pagar al llegar" y "pagar al salir tras quedarse todo el día" son
+    # el mismo número.
+    assert charge.amount == setting.tariff_daily_cap_amount
     assert charge.matched_visit_id == event.visit_id
 
 
@@ -84,16 +89,16 @@ def test_pay_at_entry_rejects_non_open_visit(auth_client, db, entry_camera, exit
     event = visit_service.handle_detection(db, entry_camera, "abc123", 0.9, None, None)
     visit_service.handle_detection(db, exit_camera, "abc123", 0.9, None, None)
 
-    r = auth_client.post(f"/api/visits/{event.visit_id}/pay-at-entry", json={"amount": 50})
+    r = auth_client.post(f"/api/visits/{event.visit_id}/pay-at-entry", json={})
     assert r.status_code == 400
 
 
 def test_pay_at_entry_rejects_double_payment(auth_client, db, entry_camera):
     _enable_pay_on_entry(db)
     event = visit_service.handle_detection(db, entry_camera, "abc123", 0.9, None, None)
-    r1 = auth_client.post(f"/api/visits/{event.visit_id}/pay-at-entry", json={"amount": 50})
+    r1 = auth_client.post(f"/api/visits/{event.visit_id}/pay-at-entry", json={})
     assert r1.status_code == 200
-    r2 = auth_client.post(f"/api/visits/{event.visit_id}/pay-at-entry", json={"amount": 50})
+    r2 = auth_client.post(f"/api/visits/{event.visit_id}/pay-at-entry", json={})
     assert r2.status_code == 400
 
 

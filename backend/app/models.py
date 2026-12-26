@@ -42,6 +42,12 @@ class SubscriberGroup(Base):
     notes: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
+    # Cuota mensual de referencia (informativa — el cobro real se hace fuera
+    # de Prego, ej. transferencia): precio por cada puesto reservado, más un
+    # recargo por cada placa habilitada que exceda la cantidad de puestos.
+    per_spot_monthly_fee: Mapped[float] = mapped_column(Float, default=1500.0)
+    extra_plate_monthly_fee: Mapped[float] = mapped_column(Float, default=300.0)
+
     plates: Mapped[list["SubscriberPlate"]] = relationship(
         back_populates="group", cascade="all, delete-orphan", order_by="SubscriberPlate.id"
     )
@@ -140,6 +146,13 @@ class Visit(Base):
     subscriber_group_id: Mapped[int | None] = mapped_column(ForeignKey("subscriber_groups.id"), nullable=True)
     subscriber_over_capacity: Mapped[bool] = mapped_column(Boolean, default=False)
 
+    # Monto que corresponde cobrar según la tarifa (ver tariff_service): 0
+    # si está cubierta por una cuota de abonado o fue anulada, igual al tope
+    # diario si pagó al llegar. Se calcula y persiste al cerrar la visita —
+    # el cobro real en caja sigue siendo manual (ver TicketCharge), esto es
+    # solo la referencia para el operador y para la auditoría.
+    expected_amount: Mapped[float | None] = mapped_column(Float, nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -220,6 +233,15 @@ class Setting(Base):
     quick_exit_grace_minutes: Mapped[int] = mapped_column(Integer, default=3)
     subscriber_over_capacity_grace_minutes: Mapped[int] = mapped_column(Integer, default=5)
     timezone: Mapped[str] = mapped_column(String(60), default="America/Mexico_City")
+
+    # Tarifa de visitantes: primer bloque a monto plano, luego una fracción
+    # cobrada cada N minutos, hasta un tope diario. El tope aplica una sola
+    # vez por estadía continua, sin importar cuántos días calendario cruce.
+    tariff_first_block_minutes: Mapped[int] = mapped_column(Integer, default=60)
+    tariff_first_block_amount: Mapped[float] = mapped_column(Float, default=50.0)
+    tariff_fraction_minutes: Mapped[int] = mapped_column(Integer, default=15)
+    tariff_fraction_amount: Mapped[float] = mapped_column(Float, default=10.0)
+    tariff_daily_cap_amount: Mapped[float] = mapped_column(Float, default=300.0)
 
     printer_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     printer_connection_type: Mapped[str] = mapped_column(String(20), default="dummy")  # dummy | network | usb

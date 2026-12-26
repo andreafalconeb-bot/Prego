@@ -90,7 +90,7 @@ def pay_at_entry(
     charge = models.TicketCharge(
         ticket_number=visit.ticket_number,
         plate=visit.plate,
-        amount=payload.amount,
+        amount=setting.tariff_daily_cap_amount,
         charged_at=now,
         charged_by=user.username,
         notes=payload.notes or "Pago al llegar (tarifa del día)",
@@ -100,6 +100,7 @@ def pay_at_entry(
 
     visit.paid_at_entry = True
     visit.exit_authorized_until = visit_service.end_of_local_day(now, setting.timezone)
+    visit.expected_amount = setting.tariff_daily_cap_amount
 
     db.commit()
     db.refresh(visit)

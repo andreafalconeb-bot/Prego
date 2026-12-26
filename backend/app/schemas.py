@@ -99,6 +99,7 @@ class VisitOut(BaseModel):
     subscriber_group_id: int | None = None
     subscriber_group_name: str | None = None
     subscriber_over_capacity: bool = False
+    expected_amount: float | None = None
 
 
 class VisitDetailOut(VisitOut):
@@ -118,6 +119,11 @@ class SettingsOut(BaseModel):
     pay_on_entry_enabled: bool
     quick_exit_grace_minutes: int
     subscriber_over_capacity_grace_minutes: int
+    tariff_first_block_minutes: int
+    tariff_first_block_amount: float
+    tariff_fraction_minutes: int
+    tariff_fraction_amount: float
+    tariff_daily_cap_amount: float
 
 
 class SettingsUpdate(BaseModel):
@@ -131,11 +137,18 @@ class SettingsUpdate(BaseModel):
     pay_on_entry_enabled: bool | None = None
     quick_exit_grace_minutes: int | None = Field(default=None, ge=1, le=60)
     subscriber_over_capacity_grace_minutes: int | None = Field(default=None, ge=1, le=60)
+    tariff_first_block_minutes: int | None = Field(default=None, ge=1, le=1440)
+    tariff_first_block_amount: float | None = Field(default=None, ge=0)
+    tariff_fraction_minutes: int | None = Field(default=None, ge=1, le=1440)
+    tariff_fraction_amount: float | None = Field(default=None, ge=0)
+    tariff_daily_cap_amount: float | None = Field(default=None, ge=0)
 
 
 # ---------- Pago al llegar ----------
 class PayAtEntryRequest(BaseModel):
-    amount: float = Field(..., gt=0)
+    # El monto cobrado es siempre el tope diario de la tarifa (Setting.
+    # tariff_daily_cap_amount) — no se tipea manualmente, para que "pagar al
+    # llegar" y "quedarse todo el día y pagar al salir" sean el mismo número.
     notes: str | None = None
 
 
@@ -176,6 +189,8 @@ class SubscriberGroupBase(BaseModel):
     day_start: time | None = None
     day_end: time | None = None
     notes: str | None = None
+    per_spot_monthly_fee: float = Field(default=1500.0, ge=0)
+    extra_plate_monthly_fee: float = Field(default=300.0, ge=0)
 
 
 class SubscriberGroupCreate(SubscriberGroupBase):
@@ -190,6 +205,8 @@ class SubscriberGroupUpdate(BaseModel):
     day_end: time | None = None
     active: bool | None = None
     notes: str | None = None
+    per_spot_monthly_fee: float | None = Field(default=None, ge=0)
+    extra_plate_monthly_fee: float | None = Field(default=None, ge=0)
 
 
 class SubscriberGroupOut(SubscriberGroupBase):
@@ -199,6 +216,9 @@ class SubscriberGroupOut(SubscriberGroupBase):
     created_at: datetime
     plates: list[SubscriberPlateOut] = []
     occupied_count: int = 0
+    # Cuota de referencia calculada: per_spot_monthly_fee × spot_count +
+    # extra_plate_monthly_fee × placas que exceden spot_count.
+    monthly_fee: float = 0.0
 
 
 # ---------- Ticket charges (audit) ----------

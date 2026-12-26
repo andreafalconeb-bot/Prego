@@ -129,16 +129,50 @@ Como el sistema no tiene barrera que impida físicamente el paso, un vehículo
 puede ser leído en la entrada y simplemente retroceder e irse — ya sea
 porque no había cupo en su grupo de abonados, porque no pudo maniobrar, o
 por cualquier otro motivo. Configuración → "Anulación por salida rápida"
-define cuántos minutos de gracia tiene (por defecto 5): si el mismo vehículo
-sale de nuevo dentro de ese tiempo, **la visita se anula automáticamente**
-(estado `CANCELLED`): no se cobra, no cuenta como anomalía, y si pertenecía
-a un grupo de abonados, libera el cupo de inmediato para el siguiente.
+define dos períodos de gracia independientes: uno para visitantes normales
+(por defecto 3 min — maniobra fallida) y otro, más largo, para un abonado
+que llegó sin cupo (por defecto 5 min — es una decisión informada por el
+aviso en pantalla, no solo una maniobra). Si el mismo vehículo sale de
+nuevo dentro de su ventana correspondiente, **la visita se anula
+automáticamente** (estado `CANCELLED`): no se cobra, no cuenta como
+anomalía, y si pertenecía a un grupo de abonados, libera el cupo de
+inmediato para el siguiente.
 
 Si en cambio el vehículo vuelve a entrar dentro de la regla de reingreso
 normal (en vez de irse del todo), la anulación se deshace automáticamente y
 la estadía continúa como un reingreso normal de la misma visita. La
 anulación nunca aplica a un override manual del operador ni a una visita ya
 pagada al llegar — esas estadías siempre quedan como una salida real.
+
+### Política de tarifas
+
+Prego calcula automáticamente el **monto esperado** de cada visita (campo
+`expected_amount`), como referencia para el operador y para la auditoría —
+el cobro real en caja sigue siendo manual (ver "Tickets y auditoría" más
+abajo), esto solo dice cuánto debería cobrarse.
+
+**Visitantes normales:** Configuración → "Tarifa de visitantes" define un
+primer bloque a tarifa plana (por defecto 60 min = $50), luego una fracción
+por cada tramo de minutos adicional (por defecto cada 15 min = $10), hasta
+un tope diario (por defecto $300). El tope se cobra **una sola vez por
+estadía continua**, sin importar cuántos días calendario cruce — una
+entrada de noche que sale a la mañana siguiente paga el mismo tope que una
+de unas horas. "Pago al llegar" siempre cobra exactamente ese tope diario
+(ya no se tipea un monto a mano), para que pagar al llegar y quedarse todo
+el día pagando al salir sean el mismo número.
+
+**Abonados dentro de su cupo:** $0 — ya está cubierto por la cuota del
+grupo, no se cobra por visita. Si un abonado entra **sin cupo libre** y
+decide quedarse como visitante normal (en vez de irse dentro de la
+ventana de gracia), se le cobra la tarifa de visitante normal como a
+cualquiera.
+
+**Cuota de abonados:** cada grupo (ver "Abonados" arriba) tiene un precio
+de referencia por puesto reservado (por defecto $1,500/mes) más un recargo
+por cada placa habilitada que exceda la cantidad de puestos (por defecto
+$300/mes) — ej. una clínica con 4 puestos y 15 placas paga 4×$1,500 +
+11×$300. Es solo informativo: el cobro real de la cuota se gestiona fuera
+de Prego (ej. transferencia mensual).
 
 ## Arquitectura
 

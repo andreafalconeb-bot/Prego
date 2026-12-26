@@ -5,6 +5,7 @@ from .. import models, schemas
 from ..database import get_db
 from ..deps import get_current_user, require_admin
 from ..services.subscriber_service import count_occupied
+from ..services.tariff_service import compute_group_monthly_fee
 from ..services.visit_service import normalize_plate
 
 router = APIRouter(prefix="/api/subscriber-groups", tags=["subscribers"])
@@ -13,6 +14,7 @@ router = APIRouter(prefix="/api/subscriber-groups", tags=["subscribers"])
 def _to_out(group: models.SubscriberGroup, db: Session) -> schemas.SubscriberGroupOut:
     out = schemas.SubscriberGroupOut.model_validate(group)
     out.occupied_count = count_occupied(db, group)
+    out.monthly_fee = compute_group_monthly_fee(group)
     return out
 
 

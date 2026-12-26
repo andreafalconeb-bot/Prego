@@ -126,7 +126,7 @@ export function fetchVisitDetail(id: number): Promise<VisitDetail> {
   return request(`/api/visits/${id}`);
 }
 
-export function payAtEntry(visitId: number, payload: { amount: number; notes?: string }): Promise<Visit> {
+export function payAtEntry(visitId: number, payload: { notes?: string }): Promise<Visit> {
   return request(`/api/visits/${visitId}/pay-at-entry`, {
     method: "POST",
     headers: jsonHeaders(),
@@ -256,6 +256,8 @@ export interface SubscriberGroupPayload {
   day_end?: string | null;
   notes?: string | null;
   active?: boolean;
+  per_spot_monthly_fee?: number;
+  extra_plate_monthly_fee?: number;
 }
 
 export function fetchSubscriberGroups(): Promise<SubscriberGroup[]> {

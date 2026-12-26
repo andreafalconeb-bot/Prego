@@ -25,6 +25,7 @@ COLUMNS = [
     ("Ticket impreso", 14),
     ("Reingresos (misma estadía)", 12),
     ("Estado", 12),
+    ("Monto esperado", 14),
     ("Anomalía", 30),
 ]
 
@@ -74,6 +75,7 @@ def _write_visit_rows(ws, visits: list[models.Visit], cameras_by_id: dict[int, m
             "Sí" if visit.ticket_printed else "No",
             visit.reentry_count,
             _status_label(visit.status),
+            visit.expected_amount if visit.expected_amount is not None else "",
             visit.anomaly_note or "",
         ]
         for col_idx, value in enumerate(values, start=1):
